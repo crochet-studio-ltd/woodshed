@@ -77,7 +77,9 @@ const SHELF = [
  ['Brushes, for later',['brush1','brush2','brush3']]
 ];
 
-const SC = 'Open Stick Control at page 5. Play each exercise twenty times without stopping, then go straight to the next. Each one is sixteen notes, four to a beat here. The counter shows the exercise and the repeat, and a high ping tells you when to move on.';
+const SC = 'Stick Control, page 5. Play each exercise twenty times without stopping, then go straight to the next. Each one is sixteen notes, four to a beat here. The counter shows the exercise and the repeat, and a high ping tells you when to move on.';
+/* Page 5 of Stick Control: its 24 exercises in the book's order, sixteen notes each. */
+const SC5 = ('RLRLRLRLRLRLRLRL LRLRLRLRLRLRLRLR RRLLRRLLRRLLRRLL LLRRLLRRLLRRLLRR RLRRLRLLRLRRLRLL RLLRLRRLRLLRLRRL RRLRLLRLRRLRLLRL RLRLLRLRRLRLLRLR\n  RRRLRRRLRRRLRRRL LLLRLLLRLLLRLLLR RLLLRLLLRLLLRLLL LRRRLRRRLRRRLRRR RRRRLLLLRRRRLLLL RLRLRRLLRLRLRRLL LRLRLLRRLRLRLLRR RLRLRLRRLRLRLRLL\n  RLRLRLLRLRLRLRRL RLRLRRLRLRLRLLRL RLRLRRRLRLRLRRRL LRLRLLLRLRLRLLLR RLRLRLLLRLRLRLLL LRLRLRRRLRLRLRRR RLRLRRRRLRLRLLLL RRLLRLRRLLRRLRLL').split(/\s+/);
 
 /* ---------- HANDS: a pad or the snare, three minutes a day ---------- */
 const HANDS = [

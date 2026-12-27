@@ -32,10 +32,6 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 
 Saved progress lives under the key `woodshed.v1`. Keep that key and the drill ids stable, or progress is lost.
 
-## A page from a book you own
-
-Stick Control is in copyright, so its exercises are not in this repository and must never be added to it: not in the plan, not in the tests, not in a picture. The hands strand counts repeats for page 5 and tells you when to move on. If you own the book, the app can also lay each exercise out under the count: under Library, The books on the stand, paste the page's 24 exercises, one to a line, as the number and then sixteen stickings (`1 RLRL RLRL RLRL RLRL`). The page is kept on that device only, with the rest of the saved progress, and travels with Progress, Keep a copy. The checks use made-up stickings.
-
 ## The click
 
 The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. The beat, the notes between beats and the accent on beat 1 each have their own voice, and the sound and the accent are chosen apart. The choice is remembered separately for straight drills, drills counted in three, the metronome and each free step. The click, the guide drums, and the bass and keys each have a volume slider.
@@ -44,5 +40,5 @@ The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. 
 
 - Drum sounds, and the clave and cowbell clicks: Virtuosity Drums by Versilian Studios. Woodblock click: the Versilian Community Sample Library. Bass: Meatbass by Karoryfer. All are public domain (CC0).
 - Type: Fraunces for titles and big numbers (The Fraunces Project Authors), Jost for text (The Jost Project Authors) and DSEG7 Classic for the tempo and timer digits (keshikan). All three are under the SIL Open Font License 1.1; the licences are in `src/fonts/`. The Fraunces and Jost files are subsets made with fontTools, with Fraunces fixed at its softest, most swashy italic. The DSEG file is unchanged.
-- The jazz strand follows the method of The Power of Practice by Andy Sturges, and the hands strand works through page 5 of Stick Control by George Lawrence Stone. Neither book is reproduced here. The app counts, plays and keeps score while you read from your own copy.
+- The jazz strand follows the method of The Power of Practice by Andy Sturges, and the hands strand works through page 5 of Stick Control by George Lawrence Stone. The app is a practice tool for someone who owns both books, made to sit beside them. The 24 stickings of Stick Control's page 5 are laid out in it (`SC5` in `src/plan.js`), so each exercise can be shown under the count. No scans and none of either book's text are included.
 - The lessons linked from the app are by Rick Dior and Keith Carlock, on YouTube.

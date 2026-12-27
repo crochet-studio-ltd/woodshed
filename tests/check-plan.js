@@ -1,7 +1,7 @@
 // Checks the practice plan: pattern lengths, stickings, ids, order lists and video keys. Run: node tests/check-plan.js
 // Set BANNED to words that must never appear in the plan, separated by |.
 const fs=require('fs');const src=fs.readFileSync(__dirname+'/../src/plan.js','utf8');
-const P=new Function(src+';return {VOICES,VIDEOS,SHELF,HANDS,KIT,JAZZ,HANDS_ORDER,KIT_ORDER,JAZZ_ORDER,CELLS,PAIRS}')();
+const P=new Function(src+';return {VOICES,VIDEOS,SHELF,HANDS,KIT,JAZZ,HANDS_ORDER,KIT_ORDER,JAZZ_ORDER,CELLS,PAIRS,SC5}')();
 let bad=0;const err=m=>{bad++;console.log('  ! '+m)};
 const all=[];const seen={};
 for(const [name,blocks,order] of [['hands',P.HANDS,P.HANDS_ORDER],['kit',P.KIT,P.KIT_ORDER],['jazz',P.JAZZ,P.JAZZ_ORDER]]){
@@ -32,4 +32,7 @@ const used=new Set(all.flatMap(d=>d.video||[]));console.log('videos: '+Object.ke
 console.log('pairs: '+P.PAIRS.length+' pages 2 to '+(P.PAIRS.length+1));
 // every text: no em-dashes, no names that must stay out
 const txt=JSON.stringify(P);for(const w of ['\u2014',...(process.env.BANNED||'').split('|').filter(Boolean)])if(txt.includes(w))err('text contains '+w);
+// The page the book drills walk through: 24 different exercises, sixteen stickings each, and every drill's exercises are on it.
+if(!Array.isArray(P.SC5)||P.SC5.length!==24||!P.SC5.every(x=>/^[RL]{16}$/.test(x))||new Set(P.SC5).size!==24)err('page 5 should be 24 different exercises of sixteen stickings');
+console.log('page 5: '+P.SC5.length+' exercises, used by '+all.filter(d=>d.book).map(d=>d.id+' '+d.first+' to '+(d.first+d.count-1)).join(', '));
 console.log(bad?bad+' problems':'plan ok');process.exit(bad?1:0);
