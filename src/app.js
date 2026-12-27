@@ -7,6 +7,9 @@ const STRANDS=[['hands','Hands',HANDS,HANDS_ORDER,'Three minutes at the start of
 const DRILLS=[], byId={}, BLOCKS=[], ORDER={};
 STRANDS.forEach(([s,,blocks,order])=>{ORDER[s]=order;blocks.forEach(b=>{BLOCKS.push({...b,strand:s});b.drills.forEach(d=>{const x={...d,strand:s,block:b.id,later:b.later};DRILLS.push(x);byId[x.id]=x})})});
 const blockOf=d=>BLOCKS.find(b=>b.id===d.block), STRAND_NAME=Object.fromEntries(STRANDS.map(s=>[s[0],s[1]]));
+/* The click plays a note value: so many clicks to a beat. Its sounds are named here and made further down. */
+const NOTE={1:'Quarters',2:'Eighths',3:'Triplets',4:'Sixteenths',8:'32nds'};
+const SND={wood:['Woodblock','cw',[.3,.85,1.15]],clave:['Clave','cc',[.34,1.3,1.6]],cow:['Cowbell','cb',[.29,.46,.63]],rim:['Rim click','X',[.3,.77,1]],beep:['Beep']};
 const DAYN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 /* ---------- dates, always local ---------- */
@@ -18,11 +21,18 @@ const nice=k=>{const d=toDate(k);return DAYN[dow(k)]+' '+d.getDate()+' '+MON[d.g
 /* ---------- saved progress ---------- */
 const STORE='woodshed.v1';
 const fresh=()=>({v:1,drills:{},cur:{},log:{},goals:[],weekTarget:5,questions:'',focus:'',tunes:[],takes:[],sung:{},seen:{},
-  set:{click:'all',gap:0,mute:{},guide:true,band:true,auto:true,vClick:80,vKit:80,ride:'swing',feather:false,ramp:{on:false,step:2,every:4},dial:{code:'1111',voice:'S'}},backup:''});
+  set:{click:1,click3:1,clickM:1,clickF:{},snd:'wood',acc:'wood',gap:0,mute:{},guide:true,band:true,auto:true,vClick:80,vKit:80,vBand:80,ride:'swing',feather:false,ramp:{on:false,step:2,every:4},dial:{code:'1111',voice:'S'}},backup:''});
 const valid=o=>o&&typeof o==='object'&&o.v===1&&['drills','cur','log','set'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))&&Array.isArray(o.goals);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const load=o=>{const f=fresh(),s={...f,...o,set:{...f.set,...o.set}};s.set.ramp={...f.set.ramp,...(obj(s.set.ramp)?s.set.ramp:{})};s.set.dial={...f.set.dial,...(obj(s.set.dial)?s.set.dial:{})};
   if(!/^[0-7]{4}$/.test(s.set.dial.code))s.set.dial.code='1111';if(!RIDES[s.set.ride])s.set.ride='swing';if(!obj(s.set.mute))s.set.mute={};
+  /* The click used to be 'all', '24', '1' or 'off'. It is now so many clicks to a beat, remembered apart for straight drills, drills counted in three, the metronome, and each of the free steps.
+     Bass and keys used to share the guide sounds' volume. */
+  const os=obj(o.set)?o.set:{}, div=(v,d)=>typeof v==='number'?(NOTE[v]?v:v===0?0:d):v==='off'?0:typeof v==='string'?1:d;
+  s.set.click=div(os.click,1);s.set.click3=div(os.click3,s.set.click);s.set.clickM=div(os.clickM,1)||1;
+  const cf=obj(os.clickF)?os.clickF:{};s.set.clickF={};for(const k of ['time','along','tape','take'])if(NOTE[cf[k]]&&typeof cf[k]==='number'||cf[k]===0&&k!=='time')s.set.clickF[k]=cf[k];
+  if(!SND[s.set.snd])s.set.snd='wood';if(s.set.acc!=='none'&&!SND[s.set.acc])s.set.acc='wood';
+  for(const k of ['vClick','vKit','vBand'])if(typeof s.set[k]!=='number'||!(s.set[k]>=0&&s.set[k]<=100))s.set[k]=80;if(typeof os.vBand!=='number')s.set.vBand=s.set.vKit;
   for(const k of ['tunes','takes'])if(!Array.isArray(s[k]))s[k]=[];for(const k of ['sung','seen'])if(!obj(s[k]))s[k]={};return s};
 let S=fresh(), canSave=true;
 try{const r=localStorage.getItem(STORE);if(r){const o=JSON.parse(r);if(valid(o))S=load(o);else localStorage.setItem(STORE+'.unreadable',r)}localStorage.setItem(STORE+'.t','1')}catch(e){canSave=false}
@@ -75,10 +85,10 @@ function plan(){
   return L;
 }
 const FREE={
-  time:{name:'Time with the click dropping out',how:'Play any groove you love. The click plays for two bars, then goes silent for two. See whether you and it still agree when it comes back.',watch:'Do not chase the click when it returns. Notice whether you rushed or dragged, and settle.',tempo:100,gap:2,click:'all'},
-  along:{name:'Play with the record',how:'Listen once through without playing. Then play along, starting with only ride and hi-hat, and add this week\'s drills where the music leaves room.',watch:'If you can\'t hear the bass player, you are too loud.',tempo:120,gap:0,click:'off'},
-  tape:{name:'One take, then listen back',how:'Record two minutes of time with a few ideas in it. Listen back once before you pack up.',watch:'Name one thing that felt good and one thing to bring to tomorrow\'s ten minutes. Put it in your notes.',tempo:120,gap:0,click:'off',video:['recording']},
-  take:{name:'The monthly take',how:'First Monday of the month. Record the same thing you recorded last month, at the same tempo: two minutes of time with a few ideas in it. Listen back once, then mark it under Progress.',watch:'Mark it honestly: time, touch, flow and how relaxed you were. The comparison with your first take is the point.',tempo:120,gap:0,click:'off',video:['recording']}};
+  time:{name:'Time with the click dropping out',how:'Play any groove you love. The click plays for two bars, then goes silent for two. See whether you and it still agree when it comes back.',watch:'Do not chase the click when it returns. Notice whether you rushed or dragged, and settle.',tempo:100,gap:2,click:1},
+  along:{name:'Play with the record',how:'Listen once through without playing. Then play along, starting with only ride and hi-hat, and add this week\'s drills where the music leaves room.',watch:'If you can\'t hear the bass player, you are too loud.',tempo:120,gap:0,click:0},
+  tape:{name:'One take, then listen back',how:'Record two minutes of time with a few ideas in it. Listen back once before you pack up.',watch:'Name one thing that felt good and one thing to bring to tomorrow\'s ten minutes. Put it in your notes.',tempo:120,gap:0,click:0,video:['recording']},
+  take:{name:'The monthly take',how:'First Monday of the month. Record the same thing you recorded last month, at the same tempo: two minutes of time with a few ideas in it. Listen back once, then mark it under Progress.',watch:'Mark it honestly: time, touch, flow and how relaxed you were. The comparison with your first take is the point.',tempo:120,gap:0,click:0,video:['recording']}};
 const stepName=s=>s.id?byId[s.id].name:s.free==='along'?(s.id2&&byId[s.id2].track)||'A tune you love':FREE[s.free].name;
 const stepNote=s=>{if(!s.id)return s.t;const d=byId[s.id],x=peek(s.id);return s.t+(isPage(d)?', '+sungIn(d)+' of '+codes(d).length+' bars ticked':', from '+x.bpm+' bpm')};
 
@@ -107,6 +117,7 @@ function rate(id,feel,played,base){
 /* ---------- sound ---------- */
 let ac,out,noise,bus={};
 const vol=v=>Math.pow(Math.max(0,Math.min(100,v))/80,2);
+const levels=()=>{bus.kit.gain.value=vol(S.set.vKit);bus.band.gain.value=vol(S.set.vBand);bus.click.gain.value=vol(S.set.vClick)};
 function audio(){
   if(!ac){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -115,7 +126,7 @@ function audio(){
     for(const k of ['kit','click','band']){bus[k]=ac.createGain();bus[k].connect(out)}
     noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
   }
-  bus.kit.gain.value=bus.band.gain.value=vol(S.set.vKit);bus.click.gain.value=vol(S.set.vClick);
+  levels();
   const wake=ac.state!=='running'?ac.resume():0;
   return Promise.all([wake,ready||(ready=loadSamples())]);
 }
@@ -142,7 +153,7 @@ function bass(m,t,v,len){const l=BUF.bass;if(!l||!l.length)return tone(t,.3*v,le
 function keys(notes,t,v,len){notes.forEach(m=>{const f=440*2**((m-69)/12);[[f,.075],[f*2.001,.018],[f*7,.004]].forEach(([q,a],i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(len,i?.5:2.4));o.connect(g);g.connect(bus.band);o.start(t);o.stop(t+len+.05)})})}
 const env=(t,v,len,at=.001,to=bus.kit)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(v,.0002),t+at);g.gain.exponentialRampToValueAtTime(.0001,t+at+len);g.connect(to);return g};
 const hiss=(t,v,len,type,f,q=.7,at)=>{const n=ac.createBufferSource(),b=ac.createBiquadFilter();n.buffer=noise;n.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;n.connect(b);b.connect(env(t,v,len,at));n.start(t,Math.random()*.5);n.stop(t+len+(at||0)+.05)};
-const tone=(t,v,len,f1,f2,type='sine',to)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+Math.min(len,.12));o.connect(env(t,v,len,.001,to));o.start(t);o.stop(t+len+.05)};
+const tone=(t,v,len,f1,f2,type='sine',to)=>{const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+Math.min(len,.12));o.connect(env(t,v,len,.001,to));o.start(t);o.stop(t+len+.05);return o};
 /* Stand-ins, used for brushes and if a recording fails to load. */
 const HIT={
   R:(t,v)=>{hiss(t,.16*v,.42,'highpass',7000);[3170,4310,5230].forEach(f=>tone(t,.028*v,.3,f,f*.999,'triangle'))},
@@ -155,7 +166,20 @@ const HIT={
   B:(t,v)=>hiss(t,.26*v,.07,'bandpass',3200,.6),
   W:(t,v,len)=>hiss(t,.09*v,len*.55,'bandpass',2600,.5,len*.4)};
 const VOL={X:1,x:.7,o:.26,w:.8,p:.7};
-const tick=(t,a)=>tone(t,a?.5:.3,.035,a?1650:1150,a?1600:1100,'square',bus.click);
+/* The click has three voices: 0 is the softer note between beats, 1 the beat, 2 the accent on beat 1, which can be a sound of its own.
+   A sound is one instrument recorded three ways (or one recording, played a little higher for the accent), each at the level that makes the sounds as loud as one another.
+   The beep is made here, and stands in if a recording fails to load. Clicks still to come are kept, so that Stop can call them off. */
+let ticks=[];
+function tick(t,tier){
+  if(tier===2&&S.set.acc==='none')tier=1;
+  const [,key,lv]=SND[tier===2?S.set.acc:S.set.snd]||SND.wood, set=key&&BUF[key];let n;
+  if(set&&set.length){const x=set[set.length>2?tier:0],g=ac.createGain();n=ac.createBufferSource();n.buffer=x.b;n.tick=1;if(set.length<3&&tier===2)n.playbackRate.value=1.2;g.gain.value=lv[tier];n.connect(g);g.connect(bus.click);n.start(t,x.at)}
+  else n=tone(t,[.13,.3,.5][tier],tier?.035:.025,[900,1150,1650][tier],[880,1100,1600][tier],'square',bus.click);
+  ticks.push([t,n]);if(ticks.length>96){const now=ac.currentTime-.2;ticks=ticks.filter(x=>x[0]>now)}
+}
+const hush=()=>{if(!ac)return;const now=ac.currentTime;ticks.forEach(([t,n])=>{if(t>now)try{n.stop()}catch(e){}});ticks=[]};
+/* Choosing a sound plays it once, unless the click is already running. */
+const hear=tier=>{if(P&&P.on)return;Promise.resolve(audio()).then(()=>tick(ac.currentTime+.06,tier)).catch(()=>{})};
 const ping=t=>[2100,2800].forEach((f,i)=>tone(t+i*.07,.3,.12,f,f*.999,'sine',bus.click));
 const chime=()=>{const t=ac.currentTime+.05;[660,880,1100].forEach((f,i)=>tone(t+i*.16,.35,.5,f,f*.999,'sine',bus.click))};
 
@@ -204,9 +228,9 @@ const DIAL={dial:true,name:'Dial a bar',sub:3,band:'swing',tempo:[70,70,110],
   how:'Build any bar from the seven cells, one cell for each beat. Use it to follow a page of The Power of Practice bar by bar, or to try a phrase of your own.',
   watch:'One bar, slowly, for as long as it takes. Tick it when it sounds like a phrase and not an exercise.'};
 function open(step,list){
-  const src=step.dial?DIAL:step.id?byId[step.id]:null, f=step.free?FREE[step.free]:step.click?{name:'Metronome',tempo:S.set.metro||100,gap:0,click:S.set.click}:null;
+  const src=step.dial?DIAL:step.id?byId[step.id]:null, f=step.free?FREE[step.free]:step.click?{name:'Metronome',tempo:S.set.metro||100,gap:0}:null, ck=step.click?'clickM':src&&src.sub===3?'click3':'click';
   const steps=S.log[today()]&&S.log[today()].steps||{}, x=src&&src.id?peek(src.id):null, lockin=/^back/.test(step.k||'');
-  P={step,list,src,d:src,f,bpm:x?x.bpm:src?src.tempo[0]:f.tempo,click:f&&!step.click?f.click:S.set.click,gap:f?f.gap:src.trade?0:lockin?2:S.set.gap,beats:src?(src.beats||4):4,sub:src?src.sub:1,
+  P={step,list,src,d:src,f,bpm:x?x.bpm:src?src.tempo[0]:f.tempo,ck,click:f&&!step.click?S.set.clickF[step.free]??f.click:S.set[ck],gap:f?f.gap:src.trade?0:lockin?2:S.set.gap,beats:src?(src.beats||4):4,sub:src?src.sub:4,
     left:(step.min||0)*60,secs:0,on:false,taps:[],rated:steps[step.k],half:false,onBar:0,sungNow:0,ramp:{...S.set.ramp,on:!!S.set.ramp.on&&(!f||!!step.click)}};
   if(step.dial){P.voice=S.set.dial.voice;P.bpm=S.set.dial.bpm||70;setCode(S.set.dial.code)}
   else if(isPage(src)){
@@ -254,12 +278,13 @@ function drawPlayer(){
   ${pg?`<fieldset><legend>Ride cymbal</legend><div class="opts">${Object.entries(RIDES).map(([k,v])=>opt('ride',k,S.set.ride,v[0])).join('')}</div></fieldset>${P.voice==='S'?`<fieldset><legend>Kick</legend><div class="opts">${opt('feather',0,S.set.feather?1:0,'Leave it out')}${opt('feather',1,S.set.feather?1:0,'Feather every beat')}</div></fieldset>`:''}`:''}
   ${d&&d.band?`<fieldset><legend>Play with</legend><div class="opts"><button data-a="band" data-v="1" aria-pressed="${!!S.set.band}">Bass and keys</button></div></fieldset>`:''}
   ${d&&vs.length?`<fieldset><legend>Guide sounds. Turn off the part you are playing</legend><div class="opts">${opt('guide','all',S.set.guide?'all':'','All')}${S.set.guide?vs.map(v=>`<button data-a="mute" data-v="${v}" aria-pressed="${!S.set.mute[v]}">${VOICES[v]}</button>`).join(''):''}</div></fieldset>`:''}
-  ${step.click?`<fieldset><legend>Beats in a bar</legend><div class="opts">${[2,3,4,5,6,7].map(n=>opt('beats',n,P.beats,n)).join('')}</div></fieldset><fieldset><legend>Split each beat</legend><div class="opts">${[[1,'Off'],[2,'In 2'],[3,'In 3'],[4,'In 4']].map(x=>opt('sub',x[0],P.sub,x[1])).join('')}</div></fieldset>`:''}
-  <fieldset><legend>Click</legend><div class="opts">${[['all','Every beat'],['24','2 and 4'],['1','Only 1'],['off','Off']].map(x=>opt('click',x[0],P.click,x[1])).join('')}</div></fieldset>
+  ${step.click?`<fieldset><legend>Beats in a bar</legend><div class="opts">${[2,3,4,5,6,7].map(n=>opt('beats',n,P.beats,n)).join('')}</div></fieldset>`:''}
+  <fieldset><legend>Click</legend><div class="opts">${Object.entries(NOTE).map(x=>opt('click',x[0],P.click,x[1])).join('')}${step.click||step.free==='time'?'':opt('click',0,P.click,'Off')}</div>
+  <div class="rampset"><div class="pick"><small>Sound</small><div class="opts">${Object.entries(SND).map(([k,v])=>opt('snd',k,S.set.snd,v[0])).join('')}</div></div><div class="pick"><small>Accent</small><div class="opts">${Object.entries(SND).map(([k,v])=>opt('acc',k,S.set.acc,v[0])).join('')}${opt('acc','none',S.set.acc,'None')}</div></div></div></fieldset>
+  <fieldset><legend>Volume</legend><div class="vols"><label for="vClick">Click</label><input type="range" id="vClick" min="0" max="100" value="${S.set.vClick}">${d&&vs.length?`<label for="vKit">Guide sounds</label><input type="range" id="vKit" min="0" max="100" value="${S.set.vKit}">`:''}${d&&d.band?`<label for="vBand">Bass and keys</label><input type="range" id="vBand" min="0" max="100" value="${S.set.vBand}">`:''}</div></fieldset>
   ${d&&d.trade?'':`<fieldset><legend>Make the sound drop out</legend><div class="opts">${[[0,'Never'],[1,'Every other bar'],[2,'2 on, 2 off'],[4,'4 on, 4 off']].map(x=>opt('gap',x[0],P.gap,x[1])).join('')}</div></fieldset>`}
   ${f&&!step.click?'':`<fieldset><legend>Build the tempo as you play</legend><div class="opts">${opt('ramp',0,R.on?1:0,'Off')}${opt('ramp',1,R.on?1:0,'On')}</div>
   ${R.on?`<div class="rampset"><div class="opts"><small>Add</small>${[1,2,3,5].map(n=>opt('rstep',n,R.step,n)).join('')}<small>to the tempo</small></div><div class="opts"><small>every</small>${[1,2,4,8].map(n=>opt('revery',n,R.every,n)).join('')}<small>${R.every===1?'bar':'bars'}</small></div><div class="opts"><small>until it reaches</small><button data-a="rto" data-v="-5" aria-label="Finish 5 lower">−5</button><b class="big" id="prto">${R.to}</b><button data-a="rto" data-v="5" aria-label="Finish 5 higher">+5</button></div><small>Set the tempo you want to start from, then press Start. To wind down instead, set the finish below the start.</small></div>`:''}</fieldset>`}
-  <fieldset><legend>Volume</legend><div class="vols"><label for="vClick">Click</label><input type="range" id="vClick" min="0" max="100" value="${S.set.vClick}"><label for="vKit">Guide sounds</label><input type="range" id="vKit" min="0" max="100" value="${S.set.vKit}"></div></fieldset>
   ${src&&src.id&&!pg?`<fieldset><legend>After a solid day</legend><div class="opts">${opt('auto',1,S.set.auto!==false?1:0,'Suggest the next tempo')}${opt('auto',0,S.set.auto!==false?1:0,'Leave the tempo to me')}</div></fieldset>`:''}
   ${noLock?'<p class="key">If the screen dims while you play, set Auto-Lock to Never in Settings, under Display and Brightness.</p>':''}
   ${step.k||src&&src.id?`<div class="feel" id="pfeel">${feelHtml()}</div>`:''}</section></div>`;
@@ -298,17 +323,18 @@ function barStart(ev){
   if(R.on&&!P.demo&&P.bar>0&&P.bar%R.every===0&&P.bpm!==R.to){P.bpm+=Math.sign(R.to-P.bpm)*Math.min(R.step,Math.abs(R.to-P.bpm));P.peak=Math.max(P.peak,P.bpm);ev.bpm=true}
   if(d&&d.book&&!P.demo&&P.bar>0&&P.bar%d.reps===0)ping(ev.t);
 }
+/* The click's notes that fall inside one slot of the grid being played. n is how many there are to a beat: the first is the beat itself, and beat 1 takes the accent. */
+function clicks(t,i,beat,n){const s=i%P.sub,from=s/P.sub-1e-4,to=(s+1)/P.sub-1e-4,bs=60/P.bpm;for(let j=0;j<n;j++){const p=j/n;if(p>=from&&p<to)tick(t+(p-s/P.sub)*bs,j?0:beat?1:2)}}
 function schedule(){
   while(P&&P.on&&!P.end&&P.nt<ac.currentTime+.16){
-    const t=P.nt, n=P.beats*P.sub, i=P.pos, beat=Math.floor(i/P.sub), onBeat=i%P.sub===0, show=P.d||P.click!=='off', ev={t,beat:onBeat&&show?beat:-1,hits:[],c:'',say:''};
-    if(P.bar<0){if(onBeat)tick(t,beat===0);ev.say='Count in'}
+    const t=P.nt, n=P.beats*P.sub, i=P.pos, beat=Math.floor(i/P.sub), onBeat=i%P.sub===0, show=P.d||P.click, ev={t,beat:onBeat&&show?beat:-1,hits:[],c:'',say:''};
+    if(P.bar<0){clicks(t,i,beat,P.click||1);ev.say='Count in'}
     else{
       if(i===0)barStart(ev);
       const d=P.d, tr=d&&d.trade, solo=tr&&Math.floor(P.bar/tr)%2===1, demo=P.demo, quiet=!demo&&P.gap&&Math.floor(P.bar/P.gap)%2===1, lv=level(), k=lv?lv[0]:1;
       ev.say=demo?'Listen':solo?'Your four bars':quiet?'Sound off. Hold it':lv?lv[1]:d&&d.book?'Exercise '+(d.first+Math.floor(P.bar/d.reps)%d.count)+', repeat '+(P.bar%d.reps+1)+' of '+d.reps:P.shuffle?'Bar '+P.code:'';
       if(!quiet){
-        if(!demo&&onBeat&&(P.click==='all'||P.click==='24'&&beat%2===1||P.click==='1'&&beat===0))tick(t,beat===0);
-        else if(!d&&!onBeat&&P.click!=='off')tone(t,.13,.025,900,880,'square',bus.click);
+        if(!demo&&P.click)clicks(t,i,beat,P.click);
         if(d&&d.band&&(S.set.band||demo)){
           const bs=60/P.bpm, m=BAND[d.band][P.bar%BAND[d.band].length], from=i/P.sub-1e-3, to=(i+1)/P.sub-1e-3, bv=.55+.4*Math.min(1,k);
           m[0].forEach(([b,nn,l])=>{if(b>=from&&b<to)bass(nn,t+(b-i/P.sub)*bs,bv,l*bs)});m[1].forEach(([b,nn,l])=>{if(b>=from&&b<to)keys(nn,t+(b-i/P.sub)*bs,bv,l*bs)});
@@ -345,7 +371,7 @@ function frame(){
 }
 async function start(demo){
   const p=P;p.demo=!!demo;p.end=0;try{await audio()}catch(e){}if(P!==p||P.on)return;
-  P.on=true;P.pos=0;P.bar=demo||P.click==='off'&&!P.d?0:-1;P.nt=ac.currentTime+.12;queue=[];P.tickAt=performance.now();P.want=null;
+  P.on=true;P.pos=0;P.bar=demo||!P.click&&!P.d?0:-1;P.nt=ac.currentTime+.12;queue=[];P.tickAt=performance.now();P.want=null;
   if(!demo){P.base=P.bpm;P.peak=Math.max(P.peak,P.bpm)}
   P.demoBars=P.d?(P.d.shape?P.d.shape.length*P.d.shapeBars:Math.max(4,P.d.bars.length)):0;
   timer=setInterval(beat,25);frame();paint();
@@ -360,7 +386,7 @@ function beat(){
   while(performance.now()-P.tickAt>=1000){P.tickAt+=1000;P.secs++;P.onBar++;day().secs++;if(P.code&&P.onBar===300)ping(ac.currentTime+.05);if(P.left>0&&--P.left===0)chime();if(P.secs%10===0)save();paint()}
 }
 function stop(){
-  if(!P)return;const was=P.on&&!P.demo;P.on=false;P.demo=false;P.end=0;clearInterval(timer);cancelAnimationFrame(raf);queue=[];
+  if(!P)return;const was=P.on&&!P.demo;P.on=false;P.demo=false;P.end=0;clearInterval(timer);cancelAnimationFrame(raf);queue=[];hush();
   $$('.at').forEach(e=>e.classList.remove('at'));$$('#play .fl,#play .rip').forEach(e=>e.style.opacity=0);P.rip=0;$$('#plights i').forEach(e=>e.classList.remove('on'));const s=$('#psay');if(s)s.textContent='';
   /* After a build, go back to where it started, ready for the next run. */
   if(was&&P.ramp.on&&P.bpm!==P.base)P.bpm=P.base;
@@ -461,8 +487,8 @@ const ACT={
   tap(){const n=performance.now();if(P.taps.length&&n-P.taps[P.taps.length-1]>2600)P.taps=[];P.taps.push(n);P.taps=P.taps.slice(-6);if(P.taps.length>2)setBpm(60000*(P.taps.length-1)/(n-P.taps[0]))},
   half(){P.half=!P.half;setBpm(P.half?P.bpm/2:P.bpm*2);redraw()},
   mygoal(){D(P.src.id).goal=P.bpm;P.ramp.to=finish();save();redraw()}, cleargoal(){delete D(P.src.id).goal;P.ramp.to=finish();save();redraw()},
-  click(v){P.click=v;if(!P.f||P.step.click)S.set.click=v;save();redraw()}, gap(v){P.gap=+v;if(P.d&&!/^back/.test(P.step.k||''))S.set.gap=+v;save();redraw()},
-  beats(v){P.beats=+v;P.pos=0;redraw()}, sub(v){P.sub=+v;P.pos=0;redraw()},
+  click(v){P.click=+v;if(P.f&&!P.step.click)S.set.clickF[P.step.free]=+v;else S.set[P.ck]=+v;save();redraw()}, snd(v){S.set.snd=v;save();redraw();hear(1)}, acc(v){S.set.acc=v;save();redraw();hear(2)}, gap(v){P.gap=+v;if(P.d&&!/^back/.test(P.step.k||''))S.set.gap=+v;save();redraw()},
+  beats(v){P.beats=+v;P.pos=0;redraw()},
   guide(){S.set.guide=!S.set.guide;save();redraw()}, mute(v){S.set.mute[v]=!S.set.mute[v];save();redraw()},
   ramp(v){P.ramp.on=S.set.ramp.on=!!+v;if(P.ramp.on&&P.ramp.to<=P.bpm)P.ramp.to=finish();save();redraw()}, rstep(v){P.ramp.step=S.set.ramp.step=+v;save();redraw()}, revery(v){P.ramp.every=S.set.ramp.every=+v;save();redraw()},
   rto(v){P.ramp.to=Math.max(20,Math.min(300,P.ramp.to+ +v));$('#prto').textContent=P.ramp.to},
@@ -514,11 +540,11 @@ function redraw(){const y=$('#play').scrollTop,sd=$('#play .side'),y2=sd?sd.scro
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset.v)});
 document.addEventListener('input',e=>{const x=e.target;if(x.id==='note'){day().note=x.value;save()}if(x.id==='questions'){S.questions=x.value;save()}if(x.id==='focus'){S.focus=x.value;save()}
   if(x.id==='pslide'&&P)setBpm(+x.value);
-  if((x.id==='vClick'||x.id==='vKit')&&P){S.set[x.id]=+x.value;if(ac){bus.kit.gain.value=bus.band.gain.value=vol(S.set.vKit);bus.click.gain.value=vol(S.set.vClick)}}});
+  if(/^v(Click|Kit|Band)$/.test(x.id)&&P){S.set[x.id]=+x.value;if(ac)levels()}});
 document.addEventListener('change',e=>{const x=e.target;
   if(x.dataset.goal){S.goals[+x.dataset.goal].done=x.checked;save()}
   if(x.id==='wt'){S.weekTarget=+x.value;save();render()}
-  if(x.id==='vClick'||x.id==='vKit')save();
+  if(/^v(Click|Kit|Band)$/.test(x.id))save();
   if(x.id==='file'&&x.files[0]){x.files[0].text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){}if(!valid(o)){$('#confirm').textContent='That file is not a copy from this app. Nothing has changed.';return}incoming=o;$('#confirm').innerHTML=`<p>This replaces what is on this device with a copy holding ${Object.keys(o.log).length} days.</p><div class="row"><button class="main" data-a="replace">Replace</button><button data-a="keep">Keep what I have</button></div>`});x.value=''}});
 document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
   if(id==='gform'){const v=$('#gnew').value.trim();if(v){S.goals.push({t:v});save();render();$('#gnew').focus()}}

@@ -168,5 +168,6 @@ legend{padding:0 8px;margin-left:-4px;font-size:15px;font-weight:600;color:var(-
 .cells>div{background:var(--dusk);border:1px solid var(--haze);border-radius:14px;padding:8px 4px;display:grid;justify-items:center;gap:3px}.cells .big{font-size:38px;color:var(--sun)}.cells small{font-size:13px;line-height:1.2}.cells .dots i{width:11px;height:11px}
 .tickbox{margin:0 0 16px}
 .rampset{margin-top:10px;display:grid;gap:8px}.rampset .opts{align-items:center}.rampset .opts small:first-child{flex:0 0 112px}.rampset .opts button{min-width:44px;padding:6px 10px}#prto{font-size:26px;min-width:62px;text-align:center}
+.pick{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:start}.pick small{line-height:44px}
 .vols{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center}.vols label{margin:0;font-weight:400}
 @media(prefers-reduced-motion:reduce){button{transition:none}.film.wait .playbig span{animation:none;opacity:.6}}

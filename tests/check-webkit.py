@@ -44,6 +44,19 @@ try:
     # dial, metronome
     click('[data-a=dial]');click('[data-a=cell][data-v="2-6"]');click('[data-a=voice][data-v=SK]');d.save_screenshot(O+'dial.png');warn();over('dial');click('#pclose')
     click('[data-a=metro]');click('[data-a=beats][data-v="5"]');click('#pgo');time.sleep(1.5);click('#pgo');click('#pclose');warn()
+    # the click: every note value, each sound and accent, and the three volumes, in a drill with bass and keys
+    click('[data-a=drill][data-v=y5]');time.sleep(.3)
+    js('window.__ck=[];const z=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t,o){if(this.tick)__ck.push(Math.round(this.buffer.duration*1000));return z.call(this,t,o)}')
+    for k in ['snd','acc']:
+        for v in ['clave','cow','rim','beep','wood']:click('[data-a=%s][data-v=%s]'%(k,v));time.sleep(.4)
+    made=js('return __ck')
+    if len(made)!=8:bad.append('CLICK recordings did not all play when chosen %r'%made)
+    click('[data-a=acc][data-v=none]');click('[data-a=acc][data-v=clave]');click('#pgo')
+    for v in ['2','3','4','8','0','1']:click('[data-a=click][data-v="%s"]'%v);time.sleep(.7)
+    for k,v in [('vClick',55),('vKit',70),('vBand',35)]:js('const s=document.querySelector(arguments[0]);s.value=arguments[1];s.dispatchEvent(new Event("input",{bubbles:true}))','#'+k,v)
+    time.sleep(.5);click('#pgo');d.save_screenshot(O+'click.png');over('click');warn();click('#pclose')
+    s=json.loads(js('return localStorage["woodshed.v1"]'))['set'];got=[s.get(k) for k in ['click','click3','clickM','snd','acc','vClick','vKit','vBand']];print('click:',made,got)
+    if got!=[1,1,1,'wood','clave',55,70,35]:bad.append('CLICK settings not saved as chosen %r'%got)
     # progress forms and saved state
     click('nav [data-v=log]');q('#tnew').send_keys('Vitamin C');click('#tform button');time.sleep(.2)
     s=json.loads(js('return localStorage["woodshed.v1"]'));print('saved: tunes',[t['t'] for t in s['tunes']],'| sung',list(s['sung']),'| drills',{k:v['bpm'] for k,v in s['drills'].items()},'| secs today',list(s['log'].values())[0]['secs'])

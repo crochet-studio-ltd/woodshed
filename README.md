@@ -18,7 +18,7 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 | `src/plan.js` | The syllabus: every drill, tempo, record and lesson link. |
 | `src/app.js` | The app: the daily plan, the player, the sound, progress. |
 | `src/style.css`, `src/shell.html`, `src/sw.js` | Look, page shell and the offline service worker. |
-| `src/samples.json` | The recorded drum and bass sounds, made by `src/make_samples.py`. |
+| `src/samples.json` | The recorded drum, bass and click sounds, made by `src/make_samples.py` and `src/make_clicks.py`. |
 | `src/fonts/` | The three typefaces, cut down to the characters and weights the app uses. |
 | `src/art/` | The grain and star tiles behind every page (`make.py` draws them) and the icon (`icons.js` renders `icon.svg` into `docs/`). |
 | `tests/` | Checks for the plan, the app and the sound, and `serve.js`, a small local server for the checks that need a web address. |
@@ -32,9 +32,13 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 
 Saved progress lives under the key `woodshed.v1`. Keep that key and the drill ids stable, or progress is lost.
 
+## The click
+
+The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. The beat, the notes between beats and the accent on beat 1 each have their own voice, and the sound and the accent are chosen apart. The choice is remembered separately for straight drills, drills counted in three, the metronome and each free step. The click, the guide drums, and the bass and keys each have a volume slider.
+
 ## Credits
 
-- Drum sounds: Virtuosity Drums by Versilian Studios. Bass: Meatbass by Karoryfer. Both are public domain (CC0).
+- Drum sounds, and the clave and cowbell clicks: Virtuosity Drums by Versilian Studios. Woodblock click: the Versilian Community Sample Library. Bass: Meatbass by Karoryfer. All are public domain (CC0).
 - Type: Fraunces for titles and big numbers (The Fraunces Project Authors), Jost for text (The Jost Project Authors) and DSEG7 Classic for the tempo and timer digits (keshikan). All three are under the SIL Open Font License 1.1; the licences are in `src/fonts/`. The Fraunces and Jost files are subsets made with fontTools, with Fraunces fixed at its softest, most swashy italic. The DSEG file is unchanged.
 - The jazz strand follows the method of The Power of Practice by Andy Sturges, and the hands strand works through page 5 of Stick Control by George Lawrence Stone. Neither book is reproduced here. The app counts, plays and keeps score while you read from your own copy.
 - The lessons linked from the app are by Rick Dior and Keith Carlock, on YouTube.

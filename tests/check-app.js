@@ -38,7 +38,7 @@ async old(b){/* A copy saved by version 1 must still open, with its progress. */
  const steps=await p.locator('.steps h3').allTextContents();console.log('version 1 copy, today:',steps.join(' | '));ok(steps.length===3,'v1 plan');
  await p.click('nav [data-v=path]');const body=await txt(p,'body');ok(body.includes('Now 88'),'v1 tempo lost');ok(/Learned/.test(body),'v1 learned lost');
  await p.click('nav [data-v=log]');const lg=await txt(p,'body');ok(lg.includes('older note')&&lg.includes('An old goal')&&lg.includes('Ask about grip'),'v1 notes lost');
- await p.click('nav [data-v=today]');await p.click('.hero [data-a=step]');await p.click('#pgo');await p.clock.runFor(1500);await p.click('[data-v=solid]');await p.click('#pclose');const s=await st(p);ok(s.set.click==='24'&&s.set.ramp&&s.set.vKit===80&&s.log['2026-12-29'].plan.v===2,'v1 settings '+JSON.stringify(s.set))},
+ await p.click('nav [data-v=today]');await p.click('.hero [data-a=step]');await p.click('#pgo');await p.clock.runFor(1500);await p.click('[data-v=solid]');await p.click('#pclose');const s=await st(p);ok(s.set.click===1&&s.set.click3===1&&s.set.clickM===1&&s.set.snd==='wood'&&s.set.acc==='wood'&&s.set.ramp&&s.set.vKit===80&&s.set.vBand===80&&s.log['2026-12-29'].plan.v===2,'v1 settings '+JSON.stringify(s.set))},
 async pages(b){const p=await page(b);await p.goto(U);await drill(p,'p1');
  console.log('page drill:',await txt(p,'#ptitle'),'|',await txt(p,'.side .tag'),'| bars',await p.locator('.code').count(),'| rows',(await p.locator('#pgrid .grid span').allTextContents()).join(','));
  await over(p,'p1');await p.screenshot({path:O+'page.png'});
@@ -59,7 +59,51 @@ async dial(b){const p=await page(b);await p.goto(U);await p.click('nav [data-v=p
  const kick=await p.evaluate(()=>{const n=[...document.querySelector('#pgrid .grid').children],i=n.findIndex(e=>e.textContent==='Kick');return n.slice(i+1,i+13).map(e=>e.className.includes('x')?'x':'.').join('')});ok(kick==='x...xxx.....','dial kick '+kick);
  await bpm(p,200);await p.click('#pgo');await p.waitForTimeout(1500);await p.click('[data-a=cell][data-v="3-7"]');await p.waitForTimeout(1500);ok((await p.locator('.cells .big').allTextContents()).join('')==='1517','dial change while playing');
  await p.click('[data-a=sing]');await p.screenshot({path:O+'dial.png'});await p.click('#pclose');const s=await st(p);ok(s.sung['K:1517']&&s.set.dial.code==='1517'&&s.set.dial.voice==='K'&&s.set.dial.bpm===200,'dial state '+JSON.stringify([s.sung,s.set.dial]));
- await p.click('[data-a=metro]');await p.click('[data-a=beats][data-v="7"]');await p.click('[data-a=sub][data-v="3"]');await p.click('#pgo');await p.waitForTimeout(900);ok(await p.locator('#plights i').count()===7,'metronome lights');await p.click('#pclose')},
+ await p.click('[data-a=metro]');await p.click('[data-a=beats][data-v="7"]');await p.click('[data-a=click][data-v="3"]');await p.click('#pgo');await p.waitForTimeout(900);ok(await p.locator('#plights i').count()===7,'metronome lights');await p.click('#pclose')},
+async click(b){/* The click plays note values, has a sound and an accent that are chosen apart, stops at once, and every part of the mix has its own volume. */
+ const p=await page(b);
+ await p.addInitScript(()=>{window.__k=[];window.__off=0;const bufs=[],id=x=>{let i=bufs.indexOf(x);if(i<0)i=bufs.push(x)-1;return String.fromCharCode(97+i)};
+  const z=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(t,o){if(this.tick)__k.push([t,id(this.buffer)+(this.playbackRate.value>1?'^':'')]);return z.call(this,t,o)};
+  const q=AudioBufferSourceNode.prototype.stop;AudioBufferSourceNode.prototype.stop=function(t){if(this.tick)__off++;return q.call(this,t)};
+  const sv=AudioParam.prototype.setValueAtTime;AudioParam.prototype.setValueAtTime=function(v,t){if(this.__v===undefined)this.__v=v;return sv.call(this,v,t)};
+  const s=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(t){if(this.type==='square')__k.push([t,'~'+Math.round(this.frequency.__v)]);return s.call(this,t)}});
+ await p.goto(U);await drill(p,'h14');const names=await p.locator('[data-a=click]').allTextContents();ok(names.join('|')==='Quarters|Eighths|Triplets|Sixteenths|32nds|Off','click choices '+names);
+ ok(await txt(p,'[data-a=click][aria-pressed=true]')==='Quarters','the click does not start on quarter notes');ok(await txt(p,'[data-a=snd][aria-pressed=true]')==='Woodblock'&&await txt(p,'[data-a=acc][aria-pressed=true]')==='Woodblock','the click does not start as a woodblock');
+ /* Wait for the recordings, then play each note value across a bar line and measure the gaps between clicks. */
+ await p.click('[data-a=snd][data-v=wood]');await p.waitForFunction(()=>__k.length>0,null,{timeout:20000});await bpm(p,150);
+ const run=async ms=>{await p.evaluate(()=>{__k.length=0});await p.click('#pgo');await p.waitForTimeout(ms);await p.click('#pgo');return p.evaluate(()=>__k.slice())};
+ for(const n of [1,2,3,4,8]){await p.click(`[data-a=click][data-v="${n}"]`);const k=await run(2100),t=k.map(x=>x[0]),g=t.slice(1).map((x,i)=>x-t[i]),want=.4/n;
+  ok(t.length>=4*n&&g.every(x=>Math.abs(x-want)<.0005),n+' clicks to a beat: '+t.length+' clicks, gaps '+Math.min(...g).toFixed(4)+' to '+Math.max(...g).toFixed(4)+', want '+want.toFixed(4));
+  if(n===4){const v=k.slice(0,16).map(x=>x[1]).join('');console.log('sixteenths, one bar of voices:',v);ok(/^(.)(.)\2\2(.)\2\2\2\3\2\2\2\3\2\2\2$/.test(v)&&new Set(v).size===3,'accent, beat and in-between are not three voices: '+v)}}
+ /* The accent can be another sound, or none; a sound with one recording plays its accent higher; the beep still works. */
+ await p.click('[data-a=click][data-v="1"]');const voices=async()=>(await run(1750)).slice(0,4).map(x=>x[1]).join(' ');
+ await p.click('[data-a=acc][data-v=none]');let v=await voices();ok(/^(\S+) \1 \1 \1$/.test(v),'no accent: '+v);
+ await p.click('[data-a=snd][data-v=clave]');await p.click('[data-a=acc][data-v=cow]');v=await voices();ok(/^(\S+) (\S+) \2 \2$/.test(v)&&v[0]!==v[2],'cowbell accent on a clave: '+v);
+ await p.click('[data-a=snd][data-v=rim]');await p.click('[data-a=acc][data-v=rim]');v=await voices();ok(/^(\w)\^ \1 \1 \1$/.test(v),'rim click accent: '+v);
+ await p.click('[data-a=snd][data-v=beep]');await p.click('[data-a=acc][data-v=beep]');v=await voices();ok(v==='~1650 ~1150 ~1150 ~1150','beep: '+v);
+ /* Choosing a sound plays it once. */
+ await p.evaluate(()=>{__k.length=0});await p.click('[data-a=acc][data-v=wood]');await p.waitForTimeout(400);ok(await p.evaluate(()=>__k.length)===1,'choosing a sound did not play it once');await p.click('[data-a=snd][data-v=wood]');
+ /* Stop calls off the clicks that were still to come. */
+ await bpm(p,30);await p.click('[data-a=click][data-v="8"]');await p.evaluate(()=>{__off=0});await p.click('#pgo');await p.waitForTimeout(700);await p.click('#pgo');ok(await p.evaluate(()=>__off)>0,'Stop left clicks to play');
+ await p.click('[data-a=click][data-v="4"]');await over(p,'click');await p.screenshot({path:O+'click.png'});await p.click('#pclose');
+ /* Straight drills, drills counted in three and the metronome each remember their own click. */
+ await drill(p,'y5');ok(await txt(p,'[data-a=click][aria-pressed=true]')==='Quarters','a drill in three took the straight drills\' click');await p.click('[data-a=click][data-v="3"]');
+ ok(await p.locator('#vClick').count()===1&&await p.locator('#vKit').count()===1&&await p.locator('#vBand').count()===1,'three volumes on a drill with bass and keys');
+ await p.evaluate(()=>{const e=document.querySelector('#vBand');e.value=30;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await over(p,'click y5');await p.screenshot({path:O+'click-band.png'});await p.click('#pclose');
+ await drill(p,'h14');ok(await txt(p,'[data-a=click][aria-pressed=true]')==='Sixteenths','the straight click was not kept');ok(await p.locator('#vBand').count()===0&&await p.locator('#vKit').count()===1,'volumes on a drill with no bass');await p.click('#pclose');
+ await p.click('[data-a=metro]');ok(await p.locator('[data-a=sub]').count()===0&&(await p.locator('[data-a=click]').allTextContents()).join('|')==='Quarters|Eighths|Triplets|Sixteenths|32nds','metronome choices');
+ ok(await p.locator('#vKit').count()===0&&await p.locator('#vBand').count()===0,'the metronome shows volumes it has no use for');await p.click('[data-a=click][data-v="8"]');await over(p,'metronome');await p.screenshot({path:O+'metro.png'});await p.click('#pclose');
+ /* So does each free step. The step whose point is the click dropping out has no Off. */
+ await p.click('nav [data-v=today]');await p.click('.steps [data-a=step] >> nth=2');ok(/click dropping out/.test(await txt(p,'#ptitle')),'the third step today is not the click dropping out: '+await txt(p,'#ptitle'));
+ ok((await p.locator('[data-a=click]').allTextContents()).join('|')==='Quarters|Eighths|Triplets|Sixteenths|32nds'&&await txt(p,'[data-a=click][aria-pressed=true]')==='Quarters','choices in the click dropping out');
+ await p.click('[data-a=click][data-v="2"]');await p.click('#pclose');await p.click('.steps [data-a=step] >> nth=2');ok(await txt(p,'[data-a=click][aria-pressed=true]')==='Eighths','a free step forgot its click');await p.click('#pclose');
+ let s=await st(p);ok(s.set.clickF.time===2&&Object.keys(s.set.clickF).length===1,'free steps\' click '+JSON.stringify(s.set.clickF));ok(s.set.click===4&&s.set.click3===3&&s.set.clickM===8&&s.set.snd==='wood'&&s.set.acc==='wood'&&s.set.vBand===30&&s.set.vKit===80&&s.set.vClick===80,'click settings '+JSON.stringify(s.set));
+ /* Older copies: a click that was off stays off in the drills, and bass and keys start at the guide sounds' volume. */
+ const q=await page(b);await q.addInitScript(()=>{if(!localStorage['woodshed.v1'])localStorage['woodshed.v1']=JSON.stringify({v:1,drills:{},cur:{},log:{},goals:[],set:{click:'off',vKit:55,vClick:120,snd:'gong',clickF:{time:0,along:5,tape:4,__proto__:1}}})});await q.goto(U);await drill(q,'h14');
+ ok(await txt(q,'[data-a=click][aria-pressed=true]')==='Off','an old "off" was not kept');await q.click('#pgo');await q.waitForTimeout(300);await q.click('#pclose');s=await st(q);
+ ok(s.set.click===0&&s.set.click3===0&&s.set.clickM===1&&s.set.vBand===55&&s.set.vKit===55&&s.set.vClick===80&&s.set.snd==='wood'&&JSON.stringify(s.set.clickF)==='{"tape":4}','old click settings '+JSON.stringify(s.set));
+ /* A phone is the narrowest screen the controls must fit. */
+ const m=await page(b,{viewport:{width:390,height:844}});await m.goto(U);await drill(m,'y5');await over(m,'click on a phone');await m.screenshot({path:O+'click-phone.png',fullPage:true})},
 async tempo(b){const p=await page(b);await p.goto(U);await drill(p,'h14');
  await bpm(p,40);await p.click('[data-a=bpm][data-v="-5"]');await p.click('[data-a=bpm][data-v="1"]');ok(await txt(p,'#pbpm')==='36','buttons');await bpm(p,44);await p.click('[data-a=half]');ok(await txt(p,'#pbpm')==='22','half');await p.click('[data-a=half]');ok(await txt(p,'#pbpm')==='44','half back');
  await bpm(p,5);ok(await txt(p,'#pbpm')==='20','floor');await bpm(p,300);ok(await txt(p,'#pbpm')==='300','ceiling');await bpm(p,44);
