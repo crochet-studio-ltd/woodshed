@@ -1,0 +1,37 @@
+# Woodshed
+
+A drum practice companion that works without the internet: ten minutes a day, a longer session once a week, and a path through hands, the kit and jazz.
+
+## Use it
+
+- **On an iPad or phone:** open the published page in Safari, tap Share, then Add to Home Screen. Open it once from the new icon while online. After that it runs with no internet.
+- **On a computer:** open `docs/index.html` in a browser. It is one self-contained file.
+
+Progress is saved on the device, in the browser. Use Progress, Keep a copy to back it up or move it.
+
+## What is where
+
+| Folder | What it holds |
+| --- | --- |
+| `docs/` | The built app. GitHub Pages serves this folder. |
+| `src/plan.js` | The syllabus: every drill, tempo, record and lesson link. |
+| `src/app.js` | The app: the daily plan, the player, the sound, progress. |
+| `src/style.css`, `src/shell.html`, `src/sw.js` | Look, page shell and the offline service worker. |
+| `src/samples.json` | The recorded drum and bass sounds, made by `src/make_samples.py`. |
+| `tests/` | Checks for the plan, the app and the sound. |
+
+## Change it
+
+1. Edit `src/plan.js` for drills, tempos, records and lessons, or `src/app.js` and `src/style.css` for behaviour and look.
+2. Build: `python3 src/build.py`
+3. Check: `node tests/check-plan.js && node tests/check-app.js && node tests/check-sound.js` (the last two need Playwright with Chromium). `tests/check-webkit.py` repeats the main journey in WebKit, the engine family Safari uses.
+4. Commit and push. Installed copies pick up the new version the next time they open online.
+
+Saved progress lives under the key `woodshed.v1`. Keep that key and the drill ids stable, or progress is lost.
+
+## Credits
+
+- Drum sounds: Virtuosity Drums by Versilian Studios. Bass: Meatbass by Karoryfer. Both are public domain (CC0).
+- Type: Barlow by Jeremy Tribby, under the SIL Open Font License 1.1. See `src/fonts/LICENSE.txt`.
+- The jazz strand follows the method of The Power of Practice by Andy Sturges, and the hands strand works through page 5 of Stick Control by George Lawrence Stone. Neither book is reproduced here. The app counts, plays and keeps score while you read from your own copy.
+- The lessons linked from the app are by Rick Dior and Keith Carlock, on YouTube.

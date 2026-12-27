@@ -1,0 +1,113 @@
+/* Checks for the practice app: sessions, book pages, tempo, saved progress, every drill, offline use and updates.
+   Run: node tests/check-app.js [test names]. Needs Playwright with Chromium. Screenshots go to SHOTS, or the temp folder.
+   Set BANNED to words that must never appear in the app, separated by |. */
+let pw;try{pw=require('playwright')}catch(e){pw=require('/opt/node22/lib/node_modules/playwright')}const {chromium}=pw;const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');
+const A=process.env.APP||path.resolve(__dirname,'..','docs')+'/',O=(process.env.SHOTS||os.tmpdir()+'/woodshed-shots')+'/';fs.mkdirSync(O,{recursive:true});const U='file://'+A+'index.html';
+const BANNED=new RegExp('\u2014'+(process.env.BANNED?'|'+process.env.BANNED:''));
+const errs=[],bad=[];const ok=(c,m)=>{if(!c)bad.push(m)};
+const page=async(b,o={})=>{const c=await b.newContext({viewport:{width:1024,height:1366},offline:true,...o}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));return p};
+const over=async(p,n)=>{const w=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth,document.querySelector('#play').scrollWidth,...[...document.querySelectorAll('#play .side,#play .stage')].map(e=>e.scrollWidth-e.clientWidth)]);if(w[0]>w[1]||w[2]>w[1]||w.slice(3).some(x=>x>1))bad.push('OVERFLOW '+n+' '+w)};
+const st=p=>p.evaluate(()=>JSON.parse(localStorage['woodshed.v1']));
+const bpm=(p,n)=>p.evaluate(n=>{const s=document.querySelector('#pslide');s.value=n;s.dispatchEvent(new Event('input',{bubbles:true}))},n);
+const openAll=p=>p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));
+const drill=async(p,id)=>{await p.click('nav [data-v=path]');await openAll(p);await p.click(`[data-a=drill][data-v=${id}]`)};
+const txt=(p,s)=>p.textContent(s).then(t=>t.replace(/\s+/g,' ').trim());
+const T={
+async flow(b){const p=await page(b,{viewport:{width:390,height:844}});await p.clock.install({time:new Date(2026,11,28,18,0)});await p.goto(U);
+ const studio=await p.locator('.steps h3').allTextContents();console.log('monday:',studio.join(' | '),'|',await txt(p,'.red .main'));ok(studio.length>=6,'studio plan short');await p.screenshot({path:O+'studio.png',fullPage:true});
+ await p.click('[data-a=mode][data-v=daily]');const daily=await p.locator('.steps h3').allTextContents();console.log('daily on a monday:',daily.join(' | '),'|',await txt(p,'.red .main'));ok(/10 minutes/.test(await txt(p,'.red .main')),'daily is not 10 minutes');await over(p,'today');
+ await p.click('.red [data-a=step]');console.log('step 1:',await txt(p,'#ptitle'));await p.click('#pgo');await p.clock.runFor(4000);const tm=await txt(p,'#ptime');ok(tm==='2:56','timer '+tm);
+ await p.click('[data-a=feel][data-v=ok]');console.log(' ',await txt(p,'#pfeel [role=status]'));await p.click('[data-a=next]');console.log('step 2:',await txt(p,'#ptitle'));
+ await p.click('[data-v=solid]');const m1=await txt(p,'#pfeel [role=status]');await p.click('[data-v=no]');console.log('  solid:',m1,'| re-rated not yet:',await txt(p,'#pfeel [role=status]'));
+ await p.click('[data-a=next]');console.log('step 3:',await txt(p,'#ptitle'));await p.click('[data-a=feel]');await p.click('#pfeel [data-a=close]');const done=await txt(p,'.red b');console.log('after:',done);ok(/All done/.test(done),'not all done');
+ await p.fill('#note','<b>x</b> & fine');await p.reload();ok(await p.inputValue('#note')==='<b>x</b> & fine','note lost');
+ for(const t of ['path','library','log']){await p.click(`nav [data-v=${t}]`);await over(p,t);await p.screenshot({path:O+'m-'+t+'.png',fullPage:true})}
+ await p.fill('#gnew','Doubles at 120');await p.press('#gnew','Enter');await p.fill('#tnew','Vitamin C <i>');await p.press('#tnew','Enter');await p.fill('#focus','Technique first');
+ await p.fill('#kwhat','Swing at 120');await p.selectOption('#km0','4');await p.fill('#knote','Rushed the fours');await p.click('#kform button');await p.selectOption('#wt','4');
+ let s=await st(p);ok(s.goals.length===1&&s.tunes.length===1&&s.takes.length===1&&s.takes[0].m[0]===4&&s.focus==='Technique first'&&s.weekTarget===4,'progress forms '+JSON.stringify([s.goals,s.tunes,s.takes,s.focus,s.weekTarget]));
+ await p.check('#g0');await over(p,'log filled');await p.screenshot({path:O+'m-log2.png',fullPage:true});
+ const [dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=export]')]);await dl.saveAs('/tmp/b.json');const before=JSON.stringify(await st(p));
+ await p.evaluate(()=>localStorage.clear());await p.reload();await p.click('nav [data-v=log]');await p.setInputFiles('#file',{name:'x.json',mimeType:'application/json',buffer:Buffer.from('{}')});await p.waitForTimeout(200);console.log('bad file:',await txt(p,'#confirm'));
+ await p.setInputFiles('#file','/tmp/b.json');await p.click('[data-a=replace]');ok(JSON.stringify(await st(p))===before,'restore differs');
+ await p.click('nav [data-v=log]');await p.click('[data-a=untune]');await p.click('[data-a=ungoal]');await p.click('[data-a=untake]');s=await st(p);ok(!s.goals.length&&!s.tunes.length&&!s.takes.length,'remove buttons')},
+async old(b){/* A copy saved by version 1 must still open, with its progress. */
+ const old={v:1,drills:{h1:{bpm:88,days:{'2026-12-20':{f:'ok',b:88}}},d2:{bpm:124,days:{'2026-12-01':{f:'solid',b:130}},learned:'2026-12-03',due:'2026-12-09',gap:6},d17:{bpm:90,days:{}}},cur:{h:'h1',d:'d3'},
+  log:{'2026-12-20':{secs:660,steps:{warm:'ok',drill:'solid'},note:'older note',mode:'daily',plan:{daily:[{k:'warm',id:'h1',min:3,t:'Hands'}]}},'2026-12-29':{secs:0,steps:{},note:'',plan:{daily:[{k:'warm',id:'h1',min:3,t:'Hands'},{k:'drill',id:'d17',min:5,t:'Jazz'}]}}},
+  goals:[{t:'An old goal',done:true}],weekTarget:4,questions:'Ask about grip',kids:[{name:'a',done:{}}],set:{click:'24',gap:1,mute:{S:true},guide:true},backup:''};
+ const p=await page(b);await p.clock.install({time:new Date(2026,11,29,18,0)});await p.addInitScript(o=>{if(!localStorage['woodshed.v1'])localStorage['woodshed.v1']=JSON.stringify(o)},old);await p.goto(U);
+ const steps=await p.locator('.steps h3').allTextContents();console.log('version 1 copy, today:',steps.join(' | '));ok(steps.length===3,'v1 plan');
+ await p.click('nav [data-v=path]');const body=await txt(p,'body');ok(body.includes('Now 88'),'v1 tempo lost');ok(/Learned/.test(body),'v1 learned lost');
+ await p.click('nav [data-v=log]');const lg=await txt(p,'body');ok(lg.includes('older note')&&lg.includes('An old goal')&&lg.includes('Ask about grip'),'v1 notes lost');
+ await p.click('nav [data-v=today]');await p.click('.red [data-a=step]');await p.click('#pgo');await p.clock.runFor(1500);await p.click('[data-v=solid]');await p.click('#pclose');const s=await st(p);ok(s.set.click==='24'&&s.set.ramp&&s.set.vKit===80&&s.log['2026-12-29'].plan.v===2,'v1 settings '+JSON.stringify(s.set))},
+async pages(b){const p=await page(b);await p.goto(U);await drill(p,'p1');
+ console.log('page drill:',await txt(p,'#ptitle'),'|',await txt(p,'.side .tag'),'| bars',await p.locator('.code').count(),'| rows',(await p.locator('#pgrid .grid span').allTextContents()).join(','));
+ await over(p,'p1');await p.screenshot({path:O+'page.png'});
+ await p.click('[data-a=sing]');ok(await txt(p,'.code[aria-pressed=true]')==='2222','sing did not move on');ok((await txt(p,'.code >> nth=0')).includes('✓'),'no tick shown');
+ await bpm(p,220);await p.click('#pgo');await p.waitForTimeout(700);await p.click('.code[data-v="4444"]');const w=await txt(p,'#ptick');ok(/4444 comes in/.test(w),'no pending note: '+w);
+ await p.waitForTimeout(2600);ok((await p.locator('.cells .big').allTextContents()).join('')==='4444','bar did not change on the bar line');
+ await p.click('[data-a=sing]');await p.waitForTimeout(1500);ok((await p.locator('.cells .big').allTextContents()).join('')==='5555','after a tick the next bar did not arrive');
+ await p.click('[data-a=ride][data-v=four]');ok(await p.locator('#pgrid .grid b.x').count()>0,'grid gone');const ride=await p.evaluate(()=>{const g=document.querySelector('#pgrid .grid'),n=[...g.children],i=n.findIndex(e=>e.textContent==='Ride');return n.slice(i+1,i+13).map(e=>e.className.includes('x')?'x':'.').join('')});ok(ride==='x..x..x..x..','ride row '+ride);
+ await p.click('[data-a=feather][data-v="1"]');ok((await p.locator('#pgrid .grid span').allTextContents()).includes('Kick'),'no feathered kick');await p.screenshot({path:O+'page2.png'});
+ await p.click('#pgo');await p.click('[data-a=feel][data-v=done]');console.log(' ',await txt(p,'#pfeel [role=status]'));await p.click('#pclose');
+ let s=await st(p);ok(s.sung['1111']&&s.sung['4444']&&Object.keys(s.sung).length===2&&s.drills.p1.bpm===220&&s.drills.p1.at==='5555','page state '+JSON.stringify([s.sung,s.drills.p1]));
+ await drill(p,'p1');ok(await txt(p,'.code[aria-pressed=true]')==='5555','did not reopen on the bar left');for(let i=0;i<5;i++)await p.click('[data-a=sing]');ok(/Ticked on/.test(await txt(p,'#ptick')),'last tick');
+ await p.click('[data-a=feel][data-v=done]');console.log(' ',await txt(p,'#pfeel [role=status]'));await p.click('#pclose');s=await st(p);ok(s.drills.p1.learned,'page not learned');
+ await drill(p,'p2');const rows=await p.locator('.crow').evaluateAll(r=>r.map(e=>e.querySelector('small').textContent+':'+e.querySelectorAll('.code').length));console.log('page 2 rows:',rows.join(' '),'|',await txt(p,'.side .tag'));ok(rows.join(' ')==='1112:4 1212:6 2221:4','page 2 layout');await p.click('#pclose');
+ await drill(p,'c3');const g=await p.locator('#pgrid .grid span').allTextContents();ok(g.includes('Snare')&&g.includes('Kick'),'snare then kick '+g);await p.click('[data-a=code][data-v="7777"]');await p.click('#pclose')},
+async dial(b){const p=await page(b);await p.goto(U);await p.click('nav [data-v=path]');await p.click('[data-a=dial]');await over(p,'dial');
+ await p.click('[data-a=cell][data-v="1-5"]');await p.click('[data-a=cell][data-v="3-0"]');await p.click('[data-a=voice][data-v=K]');ok((await p.locator('.cells .big').allTextContents()).join('')==='151–','dial code');
+ const kick=await p.evaluate(()=>{const n=[...document.querySelector('#pgrid .grid').children],i=n.findIndex(e=>e.textContent==='Kick');return n.slice(i+1,i+13).map(e=>e.className.includes('x')?'x':'.').join('')});ok(kick==='x...xxx.....','dial kick '+kick);
+ await bpm(p,200);await p.click('#pgo');await p.waitForTimeout(1500);await p.click('[data-a=cell][data-v="3-7"]');await p.waitForTimeout(1500);ok((await p.locator('.cells .big').allTextContents()).join('')==='1517','dial change while playing');
+ await p.click('[data-a=sing]');await p.screenshot({path:O+'dial.png'});await p.click('#pclose');const s=await st(p);ok(s.sung['K:1517']&&s.set.dial.code==='1517'&&s.set.dial.voice==='K'&&s.set.dial.bpm===200,'dial state '+JSON.stringify([s.sung,s.set.dial]));
+ await p.click('[data-a=metro]');await p.click('[data-a=beats][data-v="7"]');await p.click('[data-a=sub][data-v="3"]');await p.click('#pgo');await p.waitForTimeout(900);ok(await p.locator('#plights i').count()===7,'metronome lights');await p.click('#pclose')},
+async tempo(b){const p=await page(b);await p.goto(U);await drill(p,'h14');
+ await bpm(p,40);await p.click('[data-a=bpm][data-v="-5"]');await p.click('[data-a=bpm][data-v="1"]');ok(await txt(p,'#pbpm')==='36','buttons');await bpm(p,44);await p.click('[data-a=half]');ok(await txt(p,'#pbpm')==='22','half');await p.click('[data-a=half]');ok(await txt(p,'#pbpm')==='44','half back');
+ await bpm(p,5);ok(await txt(p,'#pbpm')==='20','floor');await bpm(p,300);ok(await txt(p,'#pbpm')==='300','ceiling');await bpm(p,44);
+ await p.click('[data-a=mygoal]');console.log('own goal:',await txt(p,'.tl'));await p.click('#pclose');ok((await txt(p,'body')).includes('Goal 44 (yours)'),'own goal not on the path');
+ await drill(p,'h14');ok(await txt(p,'#pbpm')==='44','tempo not kept');await p.click('[data-a=cleargoal]');console.log('cleared:',await txt(p,'.tl'));
+ await bpm(p,200);await p.click('[data-a=ramp][data-v="1"]');await p.click('[data-a=rstep][data-v="5"]');await p.click('[data-a=revery][data-v="1"]');const to=+await txt(p,'#prto');ok(to===220,'finish tempo '+to);await p.screenshot({path:O+'ramp.png'});
+ await p.click('#pgo');const seen=new Set();for(let i=0;i<16;i++){await p.waitForTimeout(500);seen.add(await txt(p,'#pbpm'))}console.log('build from 200:',[...seen].join(' '));ok([...seen].join(' ')==='200 205 210 215 220','ramp steps');
+ await p.click('#pgo');ok(await txt(p,'#pbpm')==='200','did not return to the start');await p.click('[data-v=solid]');let s=await st(p);const d0=Object.values(s.drills.h14.days)[0];ok(d0.b===220&&s.drills.h14.bpm===200,'ramp rating '+JSON.stringify(s.drills.h14));
+ await p.click('[data-a=ramp][data-v="0"]');await bpm(p,96);await p.click('[data-a=auto][data-v="0"]');await p.click('[data-v=solid]');s=await st(p);ok(s.drills.h14.bpm===96,'leave the tempo to me '+s.drills.h14.bpm);
+ await p.click('[data-a=auto][data-v="1"]');await p.click('[data-v=solid]');s=await st(p);ok(s.drills.h14.bpm===103,'suggest next '+s.drills.h14.bpm);console.log(' ',await txt(p,'#pfeel [role=status]'));await p.click('#pclose');
+ await drill(p,'y1');await bpm(p,55);await p.click('#pclose');await drill(p,'y1');ok(await txt(p,'#pbpm')==='55','unrated tempo not kept');
+ await bpm(p,240);await p.click('#pdemo');await p.waitForTimeout(900);const a1=await txt(p,'#pgo'),say=await txt(p,'#psay');await p.waitForTimeout(5200);const a2=await txt(p,'#pgo');console.log('listen first:',a1,'/',say,'then',a2,'| timer',await txt(p,'#ptime'));ok(a1==='Stop'&&say==='Listen'&&a2!=='Stop','listen first did not stop itself');await p.click('#pclose')},
+async weeks(b){const p=await page(b);await p.clock.install({time:new Date(2026,11,29,18,0)});await p.goto(U);const seen={},log=[];let prev=[];
+ for(let i=0;i<70;i++){const d=new Date(2026,11,29+i,18,0);await p.clock.setFixedTime(d);await p.reload();const names=await p.locator('.steps h3').allTextContents(),ks=await p.locator('.steps [data-a=step]').evaluateAll(e=>e.map(x=>x.dataset.v)),tot=await txt(p,'.red .main');
+  if(i<8||d.getDay()===1&&i<40||i===69)log.push(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)+' ['+tot.replace(/\D+/g,'')+'] '+names.join(' | '));
+  ok(ks.length>=3,'short plan day '+i);if(d.getDay()!==1)ok(/: 10 minutes/.test(tot),'day '+i+' is '+tot);
+  for(const k of ks){await p.click(`.steps [data-a=step][data-v=${k}]`);
+   if(await p.locator('#pfeel [data-v=solid]').count())await p.click('#pfeel [data-v=solid]');else{for(let n=0;n<3&&await p.locator('[data-a=sing]').count();n++)await p.click('[data-a=sing]');await p.click('#pfeel [data-a=feel]')}
+   await p.click('#pclose')}
+  const s=await st(p),now=Object.keys(s.drills).filter(k=>s.drills[k].learned);now.filter(k=>!prev.includes(k)).forEach(k=>seen[k]=i);prev=now}
+ console.log(log.join('\n'));console.log('learned on day:',Object.entries(seen).map(([k,v])=>k+':'+v).join(' '));const s=await st(p);console.log('after 10 weeks: learned',prev.length,'| bars ticked',Object.keys(s.sung).length);
+ await p.click('nav [data-v=log]');await p.screenshot({path:O+'weeks-log.png',fullPage:true});await p.click('nav [data-v=today]');await p.screenshot({path:O+'weeks-today.png',fullPage:true})},
+async lockin(b){/* A finished page comes back as a lock-in: its ticked bars in shuffled order, four bars each, with the sound dropping out. */
+ const t='2026-12-29',sung=Object.fromEntries(['1111','2222','3333','4444','5555','6666','7777'].map(c=>[c,'2026-12-10']));
+ const o={v:1,drills:{p1:{bpm:70,days:{},learned:'2026-12-10',due:'2026-12-17',gap:7},h14:{bpm:120,days:{},learned:'2026-12-01',due:'2026-12-20',gap:6}},cur:{},log:{},goals:[],sung,set:{}};
+ const p=await page(b);await p.clock.install({time:new Date(2026,11,29,18,0)});await p.addInitScript(o=>{if(!localStorage['woodshed.v1'])localStorage['woodshed.v1']=JSON.stringify(o)},o);await p.goto(U);
+ const names=await p.locator('.steps h3').allTextContents(),notes=await p.locator('.steps small').allTextContents();console.log('lock-in day:',names.join(' | '),'/',notes.filter(n=>/Lock in/.test(n)).join(' ; '));ok(names.includes('The seven cells on the snare'),'page not in lock-in');
+ await p.click('.steps [data-a=step][data-v=back0]');const first=await txt(p,'.code[aria-pressed=true]');await bpm(p,280);await p.click('#pgo');const seen=new Set(),says=new Set();for(let i=0;i<24;i++){await p.clock.runFor(300);await p.waitForTimeout(300);seen.add((await p.locator('.cells .big').allTextContents()).join(''));says.add(await txt(p,'#psay'))}
+ console.log('  bars heard:',[...seen].join(' '),'|',[...says].filter(Boolean).join(' / '));ok(seen.size>=3,'page did not shuffle');ok([...says].some(x=>/Sound off/.test(x))&&[...says].some(x=>/^Bar \d{4}$/.test(x)),'lock-in labels');
+ await p.click('#pgo');await p.click('#pfeel [data-v=solid]');console.log(' ',await txt(p,'#pfeel [role=status]'));const s=await st(p);ok(s.drills.p1.gap===14&&s.drills.p1.due==='2027-01-12'&&s.drills.p1.bpm===280,'page review '+JSON.stringify(s.drills.p1));await p.click('#pclose');
+ await p.clock.setFixedTime(new Date(2027,0,4,18,0));await p.reload();await p.click('.steps [data-a=step][data-v=along]');await p.screenshot({path:O+'along.png'});console.log('  play along:',await txt(p,'#ptitle'),'|',(await txt(p,'.side')).slice(0,140));await p.click('#pgo');await p.clock.runFor(2000);await p.waitForTimeout(300);ok(await p.locator('#plights i.on').count()===0,'lights flash with the click off');await p.click('#pclose')},
+async drills(b){const p=await page(b,{viewport:{width:390,height:844}});await p.goto(U);await p.click('nav [data-v=path]');const body=await p.textContent('body');ok(!BANNED.test(body+await p.content()),'a banned word or a long dash is in the app');
+ const ids=await p.evaluate(()=>[...document.querySelectorAll('[data-a=drill]')].map(x=>x.dataset.v));
+ for(const id of ids){await openAll(p);await p.click(`[data-a=drill][data-v=${id}]`);await over(p,id);await bpm(p,180);await p.click('#pgo');await p.waitForTimeout(330);if(id==='k7'||id==='y2'){await p.waitForTimeout(1200);await p.screenshot({path:O+id+'.png'})}await p.click('#pclose')}
+ console.log('drills opened and played:',ids.length)},
+async look(b){const p=await page(b);await p.clock.install({time:new Date(2026,11,28,18,0)});await p.goto(U);await p.screenshot({path:O+'ipad-studio.png',fullPage:true});
+ const q=await page(b,{viewport:{width:1366,height:1024},colorScheme:'dark'});await q.goto(U);await drill(q,'p3');await bpm(q,150);await q.click('#pgo');await q.waitForTimeout(3300);await q.screenshot({path:O+'land.png'});await over(q,'land');await q.click('#pclose');
+ await drill(q,'h9');await q.click('#pgo');await q.waitForTimeout(3800);await q.screenshot({path:O+'book.png'});await q.click('#pclose');await q.click('nav [data-v=library]');await openAll(q);await q.screenshot({path:O+'lib.png',fullPage:true});
+ const r=await page(b);await r.goto(U);await r.click('nav [data-v=library]');await r.screenshot({path:O+'lib-p.png',fullPage:true});await drill(r,'y5');await bpm(r,170);await r.click('#pgo');await r.waitForTimeout(3600);await r.screenshot({path:O+'ipad-play.png'})},
+async pwa(b){/* Served from a sub-folder, as on GitHub Pages. */
+ let files=f=>fs.readFileSync(A+f);const s=http.createServer((r,w)=>{const u=r.url.split('?')[0];if(!u.startsWith('/woodshed/')){w.writeHead(404);return w.end()}const f=u==='/woodshed/'?'index.html':u.slice(10);if(!fs.existsSync(A+f)){w.writeHead(404);return w.end()}w.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(f)],'cache-control':'max-age=600'});w.end(files(f))});await new Promise(z=>s.listen(8123,z));const H='http://localhost:8123/woodshed/';
+ const c=await b.newContext({userAgent:'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:1024,height:1366}}),r=await c.newPage();r.on('pageerror',e=>errs.push(e.message));await r.goto(H);console.log('on an iPad in Safari:',(await txt(r,'.warn:not([hidden])')).slice(0,70));await r.screenshot({path:O+'install.png'});
+ const c2=await b.newContext(),d=await c2.newPage();d.on('pageerror',e=>errs.push(e.message));await d.goto(H);await d.waitForSelector('[data-a=okoff]');console.log(await txt(d,'#offt'));
+ await new Promise(z=>{s.close(z);s.closeAllConnections()});await d.reload();await d.click('nav [data-v=path]');await openAll(d);await d.click('[data-a=drill][data-v=y1]');await d.click('#pgo');await d.waitForTimeout(800);ok(await txt(d,'#pgo')==='Stop','did not play with the server gone');await d.click('#pclose');
+ /* A new version is published: the open app picks it up by itself. */
+ const html=fs.readFileSync(A+'index.html','utf8').replace(/const BUILD="[^"]*"/,'const BUILD="9.9, test"'),sw=fs.readFileSync(A+'sw.js','utf8').replace(/woodshed-\w+/,'woodshed-newer');files=f=>f==='index.html'?html:f==='sw.js'?sw:fs.readFileSync(A+f);
+ const s2=http.createServer(s.listeners('request')[0]);await new Promise(z=>s2.listen(8123,z));await d.click('nav [data-v=log]');const v1=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];
+ await d.reload();await d.waitForFunction(()=>caches.keys().then(k=>k.length===1&&k[0]==='woodshed-newer'),null,{timeout:15000});await d.waitForTimeout(1200);await d.click('nav [data-v=log]');const v2=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];console.log('update: version',v1,'then',v2);ok(v2==='9.9','update not picked up');
+ await new Promise(z=>{s2.close(z);s2.closeAllConnections()})}
+};
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const want=process.argv.slice(2);await Promise.all(Object.keys(T).filter(k=>!want.length||want.includes(k)).map(k=>T[k](b).catch(e=>errs.push(k+': '+e.message.split('\n').slice(0,3).join(' ')))));console.log('failed checks',bad);console.log('errors',errs);await b.close();process.exit(bad.length||errs.length?1:0)})();
