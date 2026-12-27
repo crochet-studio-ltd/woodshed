@@ -428,8 +428,12 @@ log(){
   <section class="band"><h2>Practice diary</h2>${ks.slice(0,60).map(k=>`<div class="drill"><b>${nice(k)}</b> <small>${mins(k)} minutes${S.log[k].sung?', '+S.log[k].sung+(S.log[k].sung===1?' bar':' bars')+' ticked':''}</small>${S.log[k].note?`<p>${esc(S.log[k].note)}</p>`:''}</div>`).join('')||'<p>Your notes will collect here after your first session.</p>'}</section>
   <section class="band panel"><h2>Keep a copy</h2>${web?`<p id="off"><b>${offText()}</b></p>`:''}<p>Everything is saved in this browser on this device only. Save a copy now and then, and use it to move to another device.${S.backup?' Last copy: '+nice(S.backup)+'.':''}</p><div class="row"><button data-a="export">Save a copy</button><button data-a="import">Load a copy</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="confirm" role="status" style="margin-top:12px"></div><p class="key" style="margin-top:18px">Woodshed, version ${esc(BUILD)}. Drum and bass sounds from two public-domain sample libraries: Virtuosity Drums by Versilian Studios and Meatbass by Karoryfer.</p></section>`;
 }};
+/* Drawing a tab again keeps the sections you had opened, so a tap inside one does not fold it away. */
+let drawn='';
 function render(){
+  const keep=drawn===tab?[...$$('#view details')].map(d=>d.open):[];
   $('#view').innerHTML=VIEW[tab]();
+  $$('#view details').forEach((d,i)=>{if(keep[i])d.open=true});drawn=tab;
   $('nav').innerHTML=TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('');
 }
 let incoming=null;
