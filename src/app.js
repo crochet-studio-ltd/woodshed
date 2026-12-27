@@ -171,12 +171,20 @@ const BAND={
 
 /* ---------- the player ---------- */
 let P=null, timer, raf, queue=[], lock, noLock=false;
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KIT_AT={R:'R',L:'R',A:'A',C:'H',H:'H',S:'S',X:'S',Z:'S',B:'S',W:'S',T:'T',F:'F',K:'K'};
-const cym=(id,x,y,r,l)=>`<g><circle cx="${x+4}" cy="${y+6}" r="${r}" fill="#0003"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#br)"/>${[.82,.64,.46].map(k=>`<circle cx="${x}" cy="${y}" r="${r*k}" fill="none" stroke="#8a5f12" stroke-opacity=".45"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r*.24}" fill="#ffe39a" stroke="#8a5f12" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="2.5" fill="#161313"/>${id?`<circle class="fl" data-k="${id}" cx="${x}" cy="${y}" r="${r}" fill="#fff"/><text x="${x}" y="${y+r+16}">${l}</text>`:''}</g>`;
-const drum=(id,x,y,r,l)=>`<g><circle cx="${x+5}" cy="${y+7}" r="${r+3}" fill="#0003"/>${[0,1,2,3,4,5].map(i=>`<rect x="${x-3}" y="${y-r-5}" width="6" height="8" rx="2" fill="#cfc8c5" transform="rotate(${i*60+30} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r}" fill="#161313"/><circle cx="${x}" cy="${y}" r="${r-3}" fill="none" stroke="#cfc8c5" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="${r-7}" fill="url(#hd)"/><circle class="fl" data-k="${id}" cx="${x}" cy="${y}" r="${r-7}" fill="#f0c04a"/><text x="${x}" y="${y+4}" style="fill:#161313">${l}</text></g>`;
-const kit=()=>`<svg class="kit" viewBox="0 0 440 262" role="img" aria-label="Drum kit seen from above, from the player's side"><defs><radialGradient id="br" cx=".35" cy=".3"><stop offset="0" stop-color="#ffdf8c"/><stop offset="1" stop-color="#cf952b"/></radialGradient><linearGradient id="hd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6dedb"/></linearGradient></defs>
-<rect x="177" y="22" width="106" height="96" rx="8" fill="#161313"/><rect x="177" y="22" width="106" height="9" rx="4" fill="#cfc8c5"/><rect x="177" y="109" width="106" height="9" rx="4" fill="#cfc8c5"/><rect class="fl" data-k="K" x="177" y="22" width="106" height="96" rx="8" fill="#f0c04a"/><text x="253" y="60">Kick</text>
-${cym('A',98,58,40,'Crash')}${drum('T',196,100,33,'Tom')}${cym('H',58,168,36,'Hi-hat')}${drum('S',160,188,43,'Snare')}${drum('F',294,186,48,'Floor tom')}${cym('R',362,88,58,'Ride')}</svg>`;
+/* The kit as a small solar system: drums and cymbals on three orbits round your stool, each in the colour its line has in the tab. */
+const BODY={R:['#fff3b8','#ffc531','#c9791a'],A:['#fffbe0','#ffe08a','#d9a23a'],H:['#e2fffb','#3fe0cf','#0e8f86'],S:['#ffffff','#fdf1d8','#b9a8c9'],T:['#ebe3ff','#a98bff','#5433c4'],F:['#ffe6cf','#ff8a3d','#b8430f'],K:['#ffd9e8','#ff4f97','#a81658']};
+function kit(u='k'){
+  const halo=(id,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*1.24}" fill="url(#${u}h${id})"/>`, fl=(id,x,y,r)=>`<circle class="fl" data-k="${id}" cx="${x}" cy="${y}" r="${r*1.4}" fill="url(#${u}f${id})"/>`;
+  const cym=(id,x,y,r,l)=>`<g>${halo(id,x,y,r)}<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${u}g${id})"/>${[.82,.64,.46].map(k=>`<circle cx="${x}" cy="${y}" r="${r*k}" fill="none" stroke="${BODY[id][2]}" stroke-opacity=".5"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r*.24}" fill="${BODY[id][0]}" stroke="${BODY[id][2]}" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="2.3" fill="#0b0719"/>${fl(id,x,y,r)}<text x="${x}" y="${y+r+15}">${l}</text></g>`;
+  const drum=(id,x,y,r,l)=>`<g>${halo(id,x,y,r)}<circle cx="${x}" cy="${y}" r="${r}" fill="#0b0719" stroke="${BODY[id][1]}" stroke-width="1.5"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${x}" cy="${y-r}" r="2.4" fill="#fdf1d8" transform="rotate(${i*60+30} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r-5}" fill="url(#${u}g${id})"/>${fl(id,x,y,r)}<text class="in" x="${x}" y="${y+4}">${l}</text></g>`;
+  return `<svg class="kit" viewBox="0 -14 440 294" role="img" aria-label="Drum kit seen from above, from the player's side"><defs>${Object.entries(BODY).map(([k,[a,b,c]])=>`<radialGradient id="${u}g${k}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient><radialGradient id="${u}h${k}"><stop offset=".72" stop-color="${b}" stop-opacity=".34"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><radialGradient id="${u}f${k}"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${a}" stop-opacity=".9"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`).join('')}<radialGradient id="${u}sun"><stop offset="0" stop-color="#fff3b8"/><stop offset=".56" stop-color="#ffd45a"/><stop offset=".62" stop-color="#ffc531" stop-opacity=".9"/><stop offset=".68" stop-color="#ff7a1f" stop-opacity=".5"/><stop offset="1" stop-color="#ff4f97" stop-opacity="0"/></radialGradient></defs>
+<circle cx="220" cy="338" r="124" fill="url(#${u}sun)"/>${[152,226,292].map((r,i)=>`<circle cx="220" cy="338" r="${r}" fill="none" stroke="#ffc531" stroke-opacity="${[.38,.3,.22][i]}"${i===1?' stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.6"':''}/>`).join('')}<circle class="rip" cx="220" cy="338" r="76" fill="none" stroke="#fdf1d8" stroke-width="1.5" opacity="0"/>${[[24,30,6],[296,2,4],[424,176,5],[132,152,4],[14,118,3.5],[404,246,4],[246,150,3]].map(([x,y,s],i)=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="${['#fdf1d8','#ffc531','#fdf1d8','#3fe0cf'][i%4]}" opacity=".85"/>`).join('')}
+${drum('K',230,46,48,'Kick')}${cym('A',97,73,38,'Crash')}${drum('T',193,114,32,'Tom')}${cym('H',55,184,34,'Hi-hat')}${drum('S',161,198,42,'Snare')}${drum('F',296,206,46,'Floor tom')}${cym('R',362,83,56,'Ride')}</svg>`;
+}
+/* The mark: a ringed sun. */
+const BRAND=`<div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wsmark" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#ffc531"/><stop offset="1" stop-color="#ff7a1f"/></radialGradient></defs><g transform="rotate(-20 32 32)"><ellipse cx="32" cy="32" rx="29" ry="8.5" fill="none" stroke="#fdf1d8" stroke-width="2.6"/><circle cx="32" cy="32" r="16.5" fill="url(#wsmark)"/><path d="M3 32A29 8.5 0 0 0 61 32" fill="none" stroke="#fdf1d8" stroke-width="2.6"/></g></svg>Woodshed</div>`;
 
 const counts=d=>{const n=(d.beats||4),o=[];for(let b=1;b<=n;b++)o.push(...(d.sub===4?[b,'e','&amp;','a']:d.sub===2?[b,'&amp;']:d.sub===3?[b,'·','a']:[b]));return d.count?[...d.count]:o};
 function grid(d){
@@ -184,9 +192,9 @@ function grid(d){
   if(!Object.keys(VOICES).some(v=>d.bars.some(b=>b[v])))return '';
   return d.bars.map((b,bi)=>{
     const vs=Object.keys(VOICES).filter(v=>b[v]);
-    let h=`<div class="grid" style="grid-template-columns:auto repeat(${n},minmax(0,1fr))"><span>${d.bars.length>1?'Bar '+(bi+1):'Count'}</span>`+counts(d).map((c,i)=>`<em data-c="${bi}-${i}">${c}</em>`).join('');
+    let h=`<div class="grid" style="grid-template-columns:auto repeat(${n},minmax(0,1fr))"><span>${d.bars.length>1?'Bar '+(bi+1):'Count'}</span>`+counts(d).map((c,i)=>`<em class="${i%d.sub?'':'bt'}" data-c="${bi}-${i}">${c}</em>`).join('');
     if(b.stick)h+='<span>Hand</span>'+[...b.stick].map(c=>`<em>${c==='.'?'':c}</em>`).join('');
-    vs.forEach(v=>{h+=`<span>${VOICES[v]}</span>`+[...b[v]].map((c,i)=>`<b class="${c==='-'?'h':c==='.'?'':c} ${i%d.sub?'':'bt'}" data-c="${bi}-${i}"></b>`).join('')});
+    vs.forEach(v=>{h+=`<span data-vo="${v}">${VOICES[v]}</span>`+[...b[v]].map((c,i)=>`<b class="${c==='-'?'h':c==='.'?'':c} ${i%d.sub?'':'bt'}" data-vo="${v}" data-c="${bi}-${i}"></b>`).join('')});
     return h+'</div>'}).join('');
 }
 const sayGrid=d=>d.bars.map((b,i)=>(d.bars.length>1?'Bar '+(i+1)+'. ':'')+Object.keys(VOICES).filter(v=>b[v]).map(v=>VOICES[v]+' on '+[...b[v]].map((c,j)=>'xXowp'.includes(c)?(Math.floor(j/d.sub)+1)+(j%d.sub?' part '+(j%d.sub+1):''):'').filter(Boolean).join(', ')).join('. ')).join('. ');
@@ -238,7 +246,7 @@ function drawPlayer(){
   <p>${esc(src?src.how:step.click?'Pick a tempo or tap one in. Everything below works here too: drop-outs, a gradual build, any number of beats.':f.how)}</p>
   ${d&&vs.length?`<div class="row" style="margin-bottom:16px"><button class="main" data-a="demo" id="pdemo">Listen first</button><small>Hear it with everything on before you play.</small></div>`:''}
   ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}
-  ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Big red dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
+  ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Each line matches the colour of its drum or cymbal on the kit. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
   ${step.click?'':`<p><b>Watch for:</b> ${esc(src?src.watch:f.watch)}</p>`}
   ${src&&src.track?`<p><b>Hear it:</b> ${esc(src.track)}, ${esc(src.on)}. ${esc(src.listen)}</p>`:''}
   ${vids.length?`<h3>Watch at home</h3><ul class="vids">${vids.map(vidRow).join('')}</ul>`:''}
@@ -274,7 +282,7 @@ const nextStep=()=>{const s=S.log[today()]&&S.log[today()].steps||{};return P.li
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function paint(){
   if(!P)return;$('#pbpm').textContent=P.bpm;$('#pslide').value=P.bpm;const g=$('#pgo');g.textContent=P.on?'Stop':P.secs?'Carry on':'Start';
-  $('#ptime').textContent=P.left>0?mmss(P.left):P.step.min?'Time':mmss(P.secs);
+  const tm=$('#ptime'), tx=P.left>0?mmss(P.left):P.step.min?'Time':mmss(P.secs);tm.textContent=tx;tm.classList.toggle('word',tx==='Time');
   const b=$('#pbar');if(b)b.textContent=P.onBar?'On this bar '+mmss(P.onBar)+(P.onBar>=300?'. Five minutes done.':''):'';
 }
 const level=()=>{const s=P.d&&P.d.shape;return s&&P.bar>=0?s[Math.floor(P.bar/P.d.shapeBars)%s.length]:null};
@@ -325,11 +333,13 @@ function frame(){
   while(queue.length&&queue[0].t<=now){q=queue.shift();
     if(q.swap){$('#pgrid').innerHTML=gridBox();$('#ptick').innerHTML=tickBox();$$('.code').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===P.code))}
     if(q.bpm)paint();
-    q.hits.forEach(v=>{const el=$(`.fl[data-k="${KIT_AT[v]}"]`);if(el)el.style.opacity=.85,el._t=performance.now()});
-    if(q.beat>=0)$$('#plights i').forEach((e,i)=>e.classList.toggle('on',i===q.beat));
+    q.hits.forEach(v=>{const el=$(`#play .fl[data-k="${KIT_AT[v]}"]`);if(el)el.style.opacity=.9,el._t=performance.now()});
+    if(q.beat>=0){$$('#plights i').forEach((e,i)=>e.classList.toggle('on',i===q.beat));if(!calm)P.rip=performance.now(),P.rip1=q.beat===0}
     last=q}
   if(last){$$('.at').forEach(e=>e.classList.remove('at'));if(last.c)$$(`[data-c="${last.c}"]`).forEach(e=>e.classList.add('at'));const s=$('#psay');if(s.textContent!==last.say)s.textContent=last.say}
-  const n=performance.now();$$('.fl').forEach(e=>{if(e._t&&n-e._t>130)e.style.opacity=0,e._t=0});
+  const n=performance.now(), rp=$('#play .rip');
+  $$('#play .fl').forEach(e=>{if(e._t){const a=1-(n-e._t)/220;e.style.opacity=a>0?(.9*a).toFixed(2):0;if(a<=0)e._t=0}});
+  if(rp&&P.rip){const k=(n-P.rip)/Math.min(620,54000/P.bpm);if(k<1){rp.setAttribute('r',(76+224*k).toFixed(1));rp.style.opacity=((1-k)*(P.rip1?.75:.4)).toFixed(2)}else{rp.style.opacity=0;P.rip=0}}
   raf=requestAnimationFrame(frame);
 }
 async function start(demo){
@@ -350,7 +360,7 @@ function beat(){
 }
 function stop(){
   if(!P)return;const was=P.on&&!P.demo;P.on=false;P.demo=false;P.end=0;clearInterval(timer);cancelAnimationFrame(raf);queue=[];
-  $$('.at').forEach(e=>e.classList.remove('at'));$$('.fl').forEach(e=>e.style.opacity=0);$$('#plights i').forEach(e=>e.classList.remove('on'));const s=$('#psay');if(s)s.textContent='';
+  $$('.at').forEach(e=>e.classList.remove('at'));$$('#play .fl,#play .rip').forEach(e=>e.style.opacity=0);P.rip=0;$$('#plights i').forEach(e=>e.classList.remove('on'));const s=$('#psay');if(s)s.textContent='';
   /* After a build, go back to where it started, ready for the next run. */
   if(was&&P.ramp.on&&P.bpm!==P.base)P.bpm=P.base;
   if(P.want&&P.code&&P.want!==P.code){setCode(P.want);P.want=null;const g=$('#pgrid');if(g){g.innerHTML=gridBox();$('#ptick').innerHTML=tickBox()}}
@@ -374,9 +384,9 @@ today(){
   const L=plan(), t=S.log[today()]||{steps:{},note:''}, m=mode(), nx=L.find(s=>!t.steps[s.k]), ms=L.find(s=>s.k==='main'||s.k==='kit')||L.find(s=>s.id), main=ms&&byId[ms.id], tot=L.reduce((a,s)=>a+s.min,0), mon=add(today(),-dow(today()));
   const wk=DAYN.map((n,i)=>add(mon,i)), cnt=wk.filter(did).length, b=main&&blockOf(main), vid=nextVideo(L);
   const inst=fresher?`<section class="warn">A newer version of the app is ready. <button data-a="reload">Load it</button></section>`:web&&ios&&!app?`<section class="warn"><b>Put this on your iPad:</b> tap the Share button, then Add to Home Screen. Open it once from the new icon while you are still online. Practise from the icon, as progress made here in Safari stays in Safari.</section>`:web&&!S.set.seenOff?`<section class="warn" id="offbar"><span id="offt">${offText()}</span> ${offline?'<button data-a="okoff">Got it</button>':''}</section>`:'';
-  return inst+`<section class="band red"><div class="two"><div><small>${nice(today())}</small><h1 style="margin:4px 0 12px">${esc(main?main.name:'Lock in')}</h1>${main?`<p>${esc(main.how)}</p>`:''}${b?`<p>${esc(b.name)}: ${esc(b.player)}.</p>`:''}
+  return inst+`<section class="band hero"><div class="two"><div>${BRAND}<p class="eyebrow">${nice(today())}</p><h1 style="margin:4px 0 12px">${esc(main?main.name:'Lock in')}</h1>${main?`<p>${esc(main.how)}</p>`:''}${b?`<p>${esc(b.name)}: ${esc(b.player)}.</p>`:''}
   <div class="row" style="margin:16px 0">${nx?`<button class="main" data-a="step" data-v="${nx.k}">${Object.keys(t.steps).length?'Carry on':'Start'}: ${tot} minutes</button>`:`<b>All done for today.${mins(today())?' '+mins(today())+' minutes played.':''}</b>`}</div>
-  <div class="row" role="group" aria-label="Session length"><button data-a="mode" data-v="daily" aria-pressed="${m==='daily'}">10 minutes</button><button data-a="mode" data-v="studio" aria-pressed="${m==='studio'}">Studio session</button></div></div>${kit()}</div></section>
+  <div class="row" role="group" aria-label="Session length"><button data-a="mode" data-v="daily" aria-pressed="${m==='daily'}">10 minutes</button><button data-a="mode" data-v="studio" aria-pressed="${m==='studio'}">Studio session</button></div></div>${kit('t')}</div></section>
   <section class="band"><h2>${m==='studio'?'Tonight\'s session':'Your ten minutes'}</h2><ol class="steps">${L.map(s=>`<li class="${t.steps[s.k]?'done':''}"><span class="big">${t.steps[s.k]?'✓':s.min}<small>${t.steps[s.k]?'done':'min'}</small></span><div><h3>${esc(stepName(s))}</h3><small>${esc(stepNote(s))}</small></div><button data-a="step" data-v="${s.k}" aria-label="Open ${esc(stepName(s))}">Open</button></li>`).join('')}</ol>
   <p class="key" style="margin-top:14px">Too easy, or not what you want today? Under Path you can mark anything you already have, or pick the drill to work on.</p></section>
   ${vid?`<section class="band panel"><h2>To watch at home</h2><p>Goes with today's practice. Before or after, whenever suits.</p><ul class="vids">${vidRow(vid)}</ul></section>`:''}
@@ -391,12 +401,12 @@ path(){
     const [a,g,s]=T(d.id),lo=Math.min(a,s)-10,hi=Math.max(a,g,s),pc=v=>Math.max(3,Math.min(100,(v-lo)/(hi-lo)*100)),n=Object.keys(x.days).length;
     return `<div class="drill"><div class="tag">${tag}</div><h3>${esc(d.name)}</h3><p>${esc(d.how)}</p><div class="bar" role="img" aria-label="Now ${x.bpm}, goal ${g}"><i style="width:${pc(x.bpm)}%"></i><b style="left:calc(${pc(g)}% - 3px)"></b></div><small>Now ${x.bpm}. Goal ${g}${x.goal?' (yours)':''}. Stretch ${s}.${n?' '+n+(n===1?' day':' days')+' on it.':''}</small>${btn}</div>`};
   const block=b=>{const k=b.drills.filter(d=>peek(d.id).learned).length,op=b.drills.some(d=>cu.includes(d.id));return `<details ${op?'open':''}><summary><span><span class="big" style="font-size:25px">${esc(b.name)}</span><br><small>${esc(b.player)}. ${k} of ${b.drills.length} learned</small></span></summary><p>${esc(b.why)}</p>${b.drills.map(d=>row(byId[d.id])).join('')}</details>`};
-  return `<section class="band red"><h1>Your path</h1><p style="margin-top:12px">Three strands, one drill from each at a time. A drill counts as learned after three solid days at its goal tempo, and a page of cells when every bar is ticked. After that it comes back every so often so it stays with you. Every tempo is yours to change, and so is the order.</p><div class="row"><button class="main" data-a="metro">Open the metronome</button><button data-a="dial">Dial a bar</button></div></section>
+  return `<section class="band hero rings teal">${BRAND}<h1>Your path</h1><p style="margin-top:12px">Three strands, one drill from each at a time. A drill counts as learned after three solid days at its goal tempo, and a page of cells when every bar is ticked. After that it comes back every so often so it stays with you. Every tempo is yours to change, and so is the order.</p><div class="row"><button class="main" data-a="metro">Open the metronome</button><button data-a="dial">Dial a bar</button></div></section>
   ${STRANDS.map(([s,name,blocks,,sub],i)=>`<section class="band ${i%2?'panel':''}"><h2>${name}</h2><p>${sub}</p>${blocks.map(block).join('')}</section>`).join('')}`;
 },
 library(){
   const recs=[...new Map(DRILLS.filter(d=>d.track&&!d.later).map(d=>[d.track+d.on,d])).values()], seen=Object.keys(VIDEOS).filter(k=>S.seen[k]).length;
-  return `<section class="band red"><h1>Library</h1><p style="margin-top:12px">Lessons to watch at home, records to take to the studio, and how the two books fit in.</p></section>
+  return `<section class="band hero rings rose">${BRAND}<h1>Library</h1><p style="margin-top:12px">Lessons to watch at home, records to take to the studio, and how the two books fit in.</p></section>
   <section class="band"><h2>Watch at home</h2><p>${Object.keys(VIDEOS).length} lessons, picked to match the drills. Most are from Rick Dior's channel, with a few from Keith Carlock. They open in YouTube, so they need internet. ${seen} seen so far.</p>
   ${SHELF.map(([n,ks])=>`<details><summary><span><span class="big" style="font-size:25px">${esc(n)}</span><br><small>${ks.filter(k=>S.seen[k]).length} of ${ks.length} seen</small></span></summary><ul class="vids">${ks.map(vidRow).join('')}</ul></details>`).join('')}</section>
   <section class="band panel"><h2>Records to have with you</h2><p>The studio has no internet, so download these in your music app before Monday.</p><ul class="recs">${recs.map(d=>`<li><b>${esc(d.track)}</b>, ${esc(d.on)}<br><small>${esc(d.listen)}</small></li>`).join('')}</ul></section>
@@ -410,7 +420,7 @@ log(){
   const mile=([s,name,blocks])=>`<div><h3>${name}</h3>${blocks.filter(b=>!b.later).map(b=>{const ds=b.drills,k=ds.filter(d=>peek(d.id).learned).length;return `<div class="mile"><small>${esc(b.name)}</small><div class="bar" role="img" aria-label="${k} of ${ds.length} learned"><i style="width:${pct(k,ds.length)}%"></i></div><small>${k} of ${ds.length}</small></div>`}).join('')}</div>`;
   const tempo=STRANDS.map(s=>current(s[0])).filter(i=>i&&!isPage(byId[i])).map(i=>{const x=peek(i),[a,g]=T(i);return `<li><b>${esc(byId[i].name)}</b><br><small>Started at ${a}. Now ${x.bpm}. Goal ${g}.</small></li>`}).join('');
   const first=S.takes[0], MK=['Time','Touch','Flow','Relaxed'];
-  return `<section class="band red"><h1>${cnt} of ${S.weekTarget} days this week</h1><p style="margin-top:12px">Four measures: days played against your target, the tempo of each drill against its goal, drills learned, and bars ticked.</p>
+  return `<section class="band hero rings">${BRAND}<h1>${cnt} of ${S.weekTarget} days this week</h1><p style="margin-top:12px">Four measures: days played against your target, the tempo of each drill against its goal, drills learned, and bars ticked.</p>
   <div class="stats"><div><b class="big">${W[7].m}</b><small>minutes this week</small></div><div><b class="big">${l.filter(i=>!byId[i].later).length}</b><small>of ${live.length} drills learned</small></div><div><b class="big">${bars}</b><small>bars ticked</small></div><div><b class="big">${pages}</b><small>pages complete</small></div></div></section>
   <section class="band"><h2>Where you are</h2><div class="three">${STRANDS.map(mile).join('')}</div>${tempo?`<h3 style="margin-top:22px">Tempo on the drills you are working on</h3><ul class="recs">${tempo}</ul>`:''}</section>
   <section class="band panel"><div class="two top"><div><h2>Goals</h2><label for="wt">Days a week</label><select id="wt">${[2,3,4,5,6,7].map(n=>`<option ${n===S.weekTarget?'selected':''}>${n}</option>`).join('')}</select>

@@ -31,7 +31,7 @@ try:
     print('today:',' | '.join(e.text.split('\n')[0] for e in d.find_elements(By.CSS_SELECTOR,'.steps h3')));warn();over('today');d.save_screenshot(O+'today.png')
     for t in ['path','library','log']:
         click('nav [data-v=%s]'%t);time.sleep(.2);js('document.querySelectorAll("details").forEach(d=>d.open=true)');warn();over(t);d.save_screenshot(O+t+'.png')
-    click('nav [data-v=today]');click('.red [data-a=step]');time.sleep(.5);print('step:',txt('#ptitle'));warn()
+    click('nav [data-v=today]');click('.hero [data-a=step]');time.sleep(.5);print('step:',txt('#ptitle'));warn()
     click('#pgo');time.sleep(4.2);print('  after 4 s: timer',txt('#ptime'),'| say',repr(txt('#psay')),'| lights on',len(d.find_elements(By.CSS_SELECTOR,'#plights i.on')),'| button',txt('#pgo'));d.save_screenshot(O+'play.png');warn()
     click('#pgo');click('#pfeel [data-v=solid]');print(' ',txt('#pfeel [role=status]'));click('#pclose');warn()
     # a page of cells
