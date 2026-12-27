@@ -100,14 +100,40 @@ async look(b){const p=await page(b);await p.clock.install({time:new Date(2026,11
  await drill(q,'h9');await q.click('#pgo');await q.waitForTimeout(3800);await q.screenshot({path:O+'book.png'});await q.click('#pclose');await q.click('nav [data-v=library]');await openAll(q);await q.screenshot({path:O+'lib.png',fullPage:true});
  const r=await page(b);await r.goto(U);await r.click('nav [data-v=library]');await r.screenshot({path:O+'lib-p.png',fullPage:true});await drill(r,'y5');await bpm(r,170);await r.click('#pgo');await r.waitForTimeout(3600);await r.screenshot({path:O+'ipad-play.png'})},
 async pwa(b){/* Served from a sub-folder, as on GitHub Pages. */
- let files=f=>fs.readFileSync(A+f);const s=http.createServer((r,w)=>{const u=r.url.split('?')[0];if(!u.startsWith('/woodshed/')){w.writeHead(404);return w.end()}const f=u==='/woodshed/'?'index.html':u.slice(10);if(!fs.existsSync(A+f)){w.writeHead(404);return w.end()}w.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(f)],'cache-control':'max-age=600'});w.end(files(f))});await new Promise(z=>s.listen(8123,z));const H='http://localhost:8123/woodshed/';
+ let files=f=>fs.readFileSync(A+f);const s=http.createServer((r,w)=>{const u=r.url.split('?')[0];if(!u.startsWith('/woodshed/')){w.writeHead(404);return w.end()}const f=u==='/woodshed/'?'index.html':u.slice(10);if(!fs.existsSync(A+f)){w.writeHead(404);return w.end()}w.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.mp4':'video/mp4','.webmanifest':'application/manifest+json'}[path.extname(f)],'cache-control':'max-age=600'});w.end(files(f))});await new Promise(z=>s.listen(8123,z));const H='http://localhost:8123/woodshed/';
  const c=await b.newContext({userAgent:'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:1024,height:1366}}),r=await c.newPage();r.on('pageerror',e=>errs.push(e.message));await r.goto(H);console.log('on an iPad in Safari:',(await txt(r,'.warn:not([hidden])')).slice(0,70));await r.screenshot({path:O+'install.png'});
  const c2=await b.newContext(),d=await c2.newPage();d.on('pageerror',e=>errs.push(e.message));await d.goto(H);await d.waitForSelector('[data-a=okoff]');console.log(await txt(d,'#offt'));
+ /* The tour: offered on Today until it has been opened, then found in the Library with a button for each chapter. */
+ ok(await d.locator('[data-a=tour]').count()===1,'no tour line on a first visit');await d.click('[data-a=tour]');const chaps=await d.locator('#tour .chapters button').allTextContents();console.log('tour:',chaps.length,'chapters |',await d.getAttribute('#tourv','src'),'| picture saved for offline:',await d.evaluate(()=>caches.match('tour.jpg').then(r=>!!r)));
+ ok(chaps.length===9&&await d.getAttribute('#tourv','src')==='tour.mp4','tour section');ok(await d.evaluate(()=>caches.match('tour.jpg').then(r=>!!r)),'tour picture not saved');ok((await st(d)).set.tour===1,'tour line not put away');
+ /* The film itself has to outlive a redraw of the Library, or marking a lesson as seen would stop it. */
+ ok(await d.evaluate(()=>{document.querySelector('#tourv').kept=1;render();return document.querySelector('#tourv').kept===1}),'the film was replaced when the Library redrew');
+ ok(await d.evaluate(()=>document.querySelector('#tournote').hidden),'the no-internet line shows before anything has failed');
+ /* Press play. Either the film plays (the button goes, the browser's controls arrive), or it cannot be loaded or decoded here
+    (the picture and its button come back, with a line saying it needs internet). Both ends are right; anything in between is not. */
+ ok(await d.evaluate(()=>!document.querySelector('#tourv').controls),'the film shows controls before it is played');await d.click('#tour .playbig');
+ const end=await d.waitForFunction(()=>{const v=document.querySelector('#tourv'),f=v.parentNode,n=document.querySelector('#tournote');
+   if(f.classList.contains('on')&&v.controls&&n.hidden&&!v.paused)return 'plays';if(!n.hidden&&!v.controls&&!f.classList.contains('on')&&!f.classList.contains('wait'))return 'says it needs internet';return false},null,{timeout:15000}).then(h=>h.jsonValue()).catch(()=>'neither');
+ console.log('tour, after pressing play here:',end);ok(end!=='neither','pressing play on the tour neither played it nor said why not');
+ if(end==='plays'){/* It asks for the full screen. There the whole picture must show: no cropped middle, no frame round it. */
+   await d.waitForTimeout(500);const full=await d.evaluate(()=>{const v=document.querySelector('#tourv'),c=getComputedStyle(v);return document.fullscreenElement===v?c.objectFit+' '+c.borderTopWidth+' '+c.borderTopLeftRadius:'not full screen'});
+   console.log('tour in full screen:',full);ok(full==='not full screen'||full==='contain 0px 0px','the film is cropped or framed in full screen: '+full);
+   await d.evaluate(()=>{document.querySelector('#tourv').pause();return document.fullscreenElement?document.exitFullscreen():0})}
+ else{await d.waitForTimeout(900);ok(await d.evaluate(()=>!document.fullscreenElement),'the tour could not load and the page was left in full screen')}
+ await d.click('nav [data-v=today]');ok(await d.locator('[data-a=tour]').count()===0,'tour line still showing');
  await new Promise(z=>{s.close(z);s.closeAllConnections()});await d.reload();await d.click('nav [data-v=path]');await openAll(d);await d.click('[data-a=drill][data-v=y1]');await d.click('#pgo');await d.waitForTimeout(800);ok(await txt(d,'#pgo')==='Stop','did not play with the server gone');await d.click('#pclose');
+ /* With the server gone the tour cannot load. It should say so, put its play button back and not sit in full screen. */
+ await d.click('nav [data-v=library]');await d.click('#tour .playbig');
+ const gone=await d.waitForFunction(()=>{const v=document.querySelector('#tourv');return !document.querySelector('#tournote').hidden&&!v.controls&&v.parentNode.className==='film'},null,{timeout:15000}).then(()=>true).catch(()=>false);
+ await d.waitForTimeout(900);console.log('tour with the server gone: says it needs internet',gone);ok(gone,'with no server the tour did not say it needs internet');ok(await d.evaluate(()=>!document.fullscreenElement),'with no server the tour left the page in full screen');
  /* A new version is published: the open app picks it up by itself. */
  const html=fs.readFileSync(A+'index.html','utf8').replace(/const BUILD="[^"]*"/,'const BUILD="9.9, test"'),sw=fs.readFileSync(A+'sw.js','utf8').replace(/woodshed-\w+/,'woodshed-newer');files=f=>f==='index.html'?html:f==='sw.js'?sw:fs.readFileSync(A+f);
  const s2=http.createServer(s.listeners('request')[0]);await new Promise(z=>s2.listen(8123,z));await d.click('nav [data-v=log]');const v1=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];
- await d.reload();await d.waitForFunction(()=>caches.keys().then(k=>k.length===1&&k[0]==='woodshed-newer'),null,{timeout:15000});await d.waitForTimeout(1200);await d.click('nav [data-v=log]');const v2=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];console.log('update: version',v1,'then',v2);ok(v2==='9.9','update not picked up');
+ await d.reload();
+ /* The new copy is fetched a second or two after the page has loaded, and the app then reloads itself. Wait for that to have happened
+    (the page reloading under us makes a look fail now and then, hence the catch) and not for a fixed time. */
+ let fresh=false;for(let i=0;i<60&&!fresh;i++){await d.waitForTimeout(250);fresh=await d.evaluate(()=>caches.keys().then(k=>k.length===1&&k[0]==='woodshed-newer'&&BUILD.startsWith('9.9'))).catch(()=>false)}
+ await d.click('nav [data-v=log]');const v2=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];console.log('update: version',v1,'then',v2);ok(v2==='9.9','update not picked up');
  await new Promise(z=>{s2.close(z);s2.closeAllConnections()})}
 };
 (async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const want=process.argv.slice(2);await Promise.all(Object.keys(T).filter(k=>!want.length||want.includes(k)).map(k=>T[k](b).catch(e=>errs.push(k+': '+e.message.split('\n').slice(0,3).join(' ')))));console.log('failed checks',bad);console.log('errors',errs);await b.close();process.exit(bad.length||errs.length?1:0)})();

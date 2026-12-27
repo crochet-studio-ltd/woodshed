@@ -215,6 +215,7 @@ function open(step,list){
     setCode(P.shuffle?done[Math.floor(Math.random()*done.length)]:(x.at&&cs.includes(x.at)&&!S.sung[skey(src.voice,x.at)]?x.at:cs.find(c=>!S.sung[skey(src.voice,c)])||cs[0]));
   }
   P.base=P.peak=P.bpm;P.ramp.to=finish();
+  if($('#tourv'))$('#tourv').pause();
   $('#play').hidden=false;document.body.style.overflow='hidden';try{Promise.resolve(audio()).catch(()=>{})}catch(e){}drawPlayer();$('#play').scrollTop=0;$('#pclose').focus();
 }
 const finish=()=>{const s=P.src,g=s&&s.id&&!isPage(s)?T(s.id)[1]:0;return g>P.bpm?g:Math.min(300,P.bpm+20)};
@@ -379,6 +380,8 @@ const TABS=[['today','Today'],['path','Path'],['library','Library'],['log','Prog
 const mins=k=>S.log[k]?Math.round(S.log[k].secs/60):0, did=k=>S.log[k]&&(S.log[k].secs>=60||Object.keys(S.log[k].steps).length>0);
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nextVideo=L=>{for(const s of L){const v=(s.id?byId[s.id].video:s.free&&FREE[s.free].video)||[];const k=v.find(x=>!S.seen[x]);if(k)return k}return null};
+/* The tour, docs/tour.mp4: where each chapter starts, in seconds. The film's cutting script prints this line; paste it in after a re-cut. */
+const TOUR=[[5.2,'Ten minutes a day'],[42.8,'The player'],[150.52,'Tempo is yours'],[243.32,'The Power of Practice'],[360.84,'Stick Control'],[391.76,'The path'],[461.84,'Lessons and records'],[508.32,'Goals and progress'],[567.32,'Monday at the studio']];
 const VIEW={
 today(){
   const L=plan(), t=S.log[today()]||{steps:{},note:''}, m=mode(), nx=L.find(s=>!t.steps[s.k]), ms=L.find(s=>s.k==='main'||s.k==='kit')||L.find(s=>s.id), main=ms&&byId[ms.id], tot=L.reduce((a,s)=>a+s.min,0), mon=add(today(),-dow(today()));
@@ -386,7 +389,7 @@ today(){
   const inst=fresher?`<section class="warn">A newer version of the app is ready. <button data-a="reload">Load it</button></section>`:web&&ios&&!app?`<section class="warn"><b>Put this on your iPad:</b> tap the Share button, then Add to Home Screen. Open it once from the new icon while you are still online. Practise from the icon, as progress made here in Safari stays in Safari.</section>`:web&&!S.set.seenOff?`<section class="warn" id="offbar"><span id="offt">${offText()}</span> ${offline?'<button data-a="okoff">Got it</button>':''}</section>`:'';
   return inst+`<section class="band hero"><div class="two"><div>${BRAND}<p class="eyebrow">${nice(today())}</p><h1 style="margin:4px 0 12px">${esc(main?main.name:'Lock in')}</h1>${main?`<p>${esc(main.how)}</p>`:''}${b?`<p>${esc(b.name)}: ${esc(b.player)}.</p>`:''}
   <div class="row" style="margin:16px 0">${nx?`<button class="main" data-a="step" data-v="${nx.k}">${Object.keys(t.steps).length?'Carry on':'Start'}: ${tot} minutes</button>`:`<b>All done for today.${mins(today())?' '+mins(today())+' minutes played.':''}</b>`}</div>
-  <div class="row" role="group" aria-label="Session length"><button data-a="mode" data-v="daily" aria-pressed="${m==='daily'}">10 minutes</button><button data-a="mode" data-v="studio" aria-pressed="${m==='studio'}">Studio session</button></div></div>${kit('t')}</div></section>
+  <div class="row" role="group" aria-label="Session length"><button data-a="mode" data-v="daily" aria-pressed="${m==='daily'}">10 minutes</button><button data-a="mode" data-v="studio" aria-pressed="${m==='studio'}">Studio session</button></div>${web&&!S.set.tour?`<p class="key" style="margin:16px 0 0">New to the app? <button class="link" data-a="tour">Take the ten-minute tour</button>.</p>`:''}</div>${kit('t')}</div></section>
   <section class="band"><h2>${m==='studio'?'Tonight\'s session':'Your ten minutes'}</h2><ol class="steps">${L.map(s=>`<li class="${t.steps[s.k]?'done':''}"><span class="big">${t.steps[s.k]?'✓':s.min}<small>${t.steps[s.k]?'done':'min'}</small></span><div><h3>${esc(stepName(s))}</h3><small>${esc(stepNote(s))}</small></div><button data-a="step" data-v="${s.k}" aria-label="Open ${esc(stepName(s))}">Open</button></li>`).join('')}</ol>
   <p class="key" style="margin-top:14px">Too easy, or not what you want today? Under Path you can mark anything you already have, or pick the drill to work on.</p></section>
   ${vid?`<section class="band panel"><h2>To watch at home</h2><p>Goes with today's practice. Before or after, whenever suits.</p><ul class="vids">${vidRow(vid)}</ul></section>`:''}
@@ -407,6 +410,7 @@ path(){
 library(){
   const recs=[...new Map(DRILLS.filter(d=>d.track&&!d.later).map(d=>[d.track+d.on,d])).values()], seen=Object.keys(VIDEOS).filter(k=>S.seen[k]).length;
   return `<section class="band hero rings rose">${BRAND}<h1>Library</h1><p style="margin-top:12px">Lessons to watch at home, records to take to the studio, and how the two books fit in.</p></section>
+  ${web?`<section class="band panel" id="tour"><div class="tg"><div class="tt"><h2>Tour of the app</h2><p>A ten-minute film of how everything here works, in nine chapters. It needs internet, so watch it at home.</p></div><div class="tv"><div class="film"><video id="tourv" preload="none" poster="tour.jpg" src="tour.mp4" aria-label="Tour of the app"></video><button class="playbig" data-a="chap" data-v="0" aria-label="Play the tour"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L20 12z" fill="currentColor"/></svg></span></button></div><p class="key" id="tournote" hidden>The tour needs internet. <button class="link" data-a="chap" data-v="0">Try again</button> once you are online.</p></div><div class="opts chapters">${TOUR.map(([t,n],i)=>`<button data-a="chap" data-v="${t}">${i+1}. ${n}</button>`).join('')}</div></div></section>`:''}
   <section class="band"><h2>Watch at home</h2><p>${Object.keys(VIDEOS).length} lessons, picked to match the drills. Most are from Rick Dior's channel, with a few from Keith Carlock. They open in YouTube, so they need internet. ${seen} seen so far.</p>
   ${SHELF.map(([n,ks])=>`<details><summary><span><span class="big" style="font-size:25px">${esc(n)}</span><br><small>${ks.filter(k=>S.seen[k]).length} of ${ks.length} seen</small></span></summary><ul class="vids">${ks.map(vidRow).join('')}</ul></details>`).join('')}</section>
   <section class="band panel"><h2>Records to have with you</h2><p>The studio has no internet, so download these in your music app before Monday.</p><ul class="recs">${recs.map(d=>`<li><b>${esc(d.track)}</b>, ${esc(d.on)}<br><small>${esc(d.listen)}</small></li>`).join('')}</ul></section>
@@ -441,8 +445,10 @@ log(){
 /* Drawing a tab again keeps the sections you had opened, so a tap inside one does not fold it away. */
 let drawn='';
 function render(){
-  const keep=drawn===tab?[...$$('#view details')].map(d=>d.open):[];
+  const keep=drawn===tab?[...$$('#view details')].map(d=>d.open):[], film=drawn===tab&&$('#tour .film');
   $('#view').innerHTML=VIEW[tab]();
+  /* The tour keeps playing if the Library redraws under it. */
+  if(film&&$('#tour .film'))$('#tour .film').replaceWith(film);
   $$('#view details').forEach((d,i)=>{if(keep[i])d.open=true});drawn=tab;
   $('nav').innerHTML=TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('');
 }
@@ -474,6 +480,16 @@ const ACT={
   unlearn(v){const d=D(v);d.learned=null;d.days={};delete d.last;if(!isPage(byId[v]))d.bpm=T(v)[0];S.cur[byId[v].strand]=v;replan();render()},
   seen(v){if(S.seen[v])delete S.seen[v];else S.seen[v]=today();save();if(P){const b=$(`#play [data-a="seen"][data-v="${v}"]`);if(b){b.setAttribute('aria-pressed',!!S.seen[v]);b.textContent=S.seen[v]?'Seen':'Mark as seen'}}else{const y=scrollY;render();scrollTo(0,y)}},
   okoff(){S.set.seenOff=true;save();render()}, reload(){location.reload()},
+  tour(){S.set.tour=1;save();tab='library';render();const t=$('#tour');if(t)t.scrollIntoView()},
+  /* Play the tour from a chapter (or from the top). The film is a whole iPad screen with captions beside it, so it wants the whole screen:
+     ask for that while this is still a tap, and if the browser says no it plays where it is. With no internet it stays put and says why. */
+  chap(v){const t=$('#tourv');if(!t)return;if(t.error)t.load();t.controls=true;
+    const full=()=>document.fullscreenElement||document.webkitFullscreenElement||t.webkitDisplayingFullscreen, big=f=>{try{const r=f&&!full()&&f.call(t);if(r&&r.catch)r.catch(()=>{})}catch(e){}};
+    const on=navigator.onLine!==false, ask=t.requestFullscreen||t.webkitRequestFullscreen;if(on)big(ask);
+    /* a tenth of a second in, so the picture is the chapter's own and not the last frame of the one before */
+    /* (where a page cannot ask for the full screen, a video still can, once it knows its own size) */
+    const go=()=>{t.currentTime=+v?+v+.1:0;t.play().catch(()=>{});if(on&&!ask)big(t.webkitEnterFullscreen)};
+    if(t.readyState)go();else{t.addEventListener('loadedmetadata',go,{once:true});t.play().catch(()=>{})}t.scrollIntoView({block:'nearest'})},
   ungoal(v){S.goals.splice(+v,1);save();render()}, untune(v){S.tunes.splice(+v,1);save();render()}, untake(v){S.takes.splice(+v,1);save();render()},
   async export(){S.backup=today();save();const name='woodshed-'+today()+'.json', blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
     /* On an iPad the share sheet is the reliable way to save a file. */
@@ -511,6 +527,15 @@ document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
 document.addEventListener('keydown',e=>{if(!P||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)ACT.go()}else if(e.key==='Escape')close();else if(e.key==='ArrowUp'){e.preventDefault();setBpm(P.bpm+1)}else if(e.key==='ArrowDown'){e.preventDefault();setBpm(P.bpm-1)}});
 document.addEventListener('keyup',e=>{if(P&&e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
+/* The film starts as a picture with one play button. The button dims while the film loads and goes once it plays, and the browser's own controls take over.
+   Today then stops offering the tour. (A video's events do not bubble, hence the capture.) */
+document.addEventListener('play',e=>{const t=e.target,f=t.parentNode;if(t.id!=='tourv')return;t.controls=true;if(!f.classList.contains('on'))f.classList.add('wait');if(!S.set.tour){S.set.tour=1;save()}},true);
+/* With no internet the film cannot load: come back out of full screen, put the picture back, say so under it, and take the line away once it plays. */
+const small=()=>{try{const t=$('#tourv');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else if(document.webkitFullscreenElement)document.webkitExitFullscreen();else if(t&&t.webkitDisplayingFullscreen)t.webkitExitFullscreen()}catch(e){}};
+document.addEventListener('error',e=>{const t=e.target;if(t.id!=='tourv')return;t.controls=false;t.parentNode.classList.remove('on','wait');if($('#tournote'))$('#tournote').hidden=false;small()},true);
+/* The film can fail before the full screen has finished opening, so look again when it has. */
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{const t=document.fullscreenElement||document.webkitFullscreenElement;if(t&&t.id==='tourv'&&t.error)small()}));
+document.addEventListener('playing',e=>{const t=e.target;if(t.id!=='tourv')return;t.parentNode.classList.remove('wait');t.parentNode.classList.add('on');if($('#tournote'))$('#tournote').hidden=true},true);
 let shown=today(), reg;
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P){stop();keepTempo()}save()}else{if(reg)reg.update().catch(()=>{});if(!P&&shown!==today()){shown=today();render()}}});
 addEventListener('error',e=>warn('Something went wrong: '+(e.message||'unknown')+'. Your progress is saved. Close the app and open it again.'));
