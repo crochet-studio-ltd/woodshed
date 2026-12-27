@@ -20,10 +20,12 @@ const nice=k=>{const d=toDate(k);return DAYN[dow(k)]+' '+d.getDate()+' '+MON[d.g
 
 /* ---------- saved progress ---------- */
 const STORE='woodshed.v1';
-const fresh=()=>({v:1,drills:{},cur:{},log:{},goals:[],weekTarget:5,questions:'',focus:'',tunes:[],takes:[],sung:{},seen:{},
+const fresh=()=>({v:1,drills:{},cur:{},log:{},goals:[],weekTarget:5,questions:'',focus:'',tunes:[],takes:[],sung:{},seen:{},pages:{},bk:1,
   set:{click:1,click3:1,clickM:1,clickF:{},snd:'wood',acc:'wood',gap:0,mute:{},guide:true,band:true,auto:true,vClick:80,vKit:80,vBand:80,ride:'swing',feather:false,ramp:{on:false,step:2,every:4},dial:{code:'1111',voice:'S'}},backup:''});
 const valid=o=>o&&typeof o==='object'&&o.v===1&&['drills','cur','log','set'].every(k=>o[k]&&typeof o[k]==='object'&&!Array.isArray(o[k]))&&Array.isArray(o.goals);
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+/* A page from a book you own, added under Library. Stick Control's page 5 is 24 exercises of sixteen stickings. */
+const PAGE_N=24, PAGE_LEN=16, okPage=p=>Array.isArray(p)&&p.length===PAGE_N&&p.every(x=>typeof x==='string'&&x.length===PAGE_LEN&&/^[RL]+$/.test(x));
 const load=o=>{const f=fresh(),s={...f,...o,set:{...f.set,...o.set}};s.set.ramp={...f.set.ramp,...(obj(s.set.ramp)?s.set.ramp:{})};s.set.dial={...f.set.dial,...(obj(s.set.dial)?s.set.dial:{})};
   if(!/^[0-7]{4}$/.test(s.set.dial.code))s.set.dial.code='1111';if(!RIDES[s.set.ride])s.set.ride='swing';if(!obj(s.set.mute))s.set.mute={};
   /* The click used to be 'all', '24', '1' or 'off'. It is now so many clicks to a beat, remembered apart for straight drills, drills counted in three, the metronome, and each of the free steps.
@@ -33,6 +35,11 @@ const load=o=>{const f=fresh(),s={...f,...o,set:{...f.set,...o.set}};s.set.ramp=
   const cf=obj(os.clickF)?os.clickF:{};s.set.clickF={};for(const k of ['time','along','tape','take'])if(NOTE[cf[k]]&&typeof cf[k]==='number'||cf[k]===0&&k!=='time')s.set.clickF[k]=cf[k];
   if(!SND[s.set.snd])s.set.snd='wood';if(s.set.acc!=='none'&&!SND[s.set.acc])s.set.acc='wood';
   for(const k of ['vClick','vKit','vBand'])if(typeof s.set[k]!=='number'||!(s.set[k]>=0&&s.set[k]<=100))s.set[k]=80;if(typeof os.vBand!=='number')s.set.vBand=s.set.vKit;
+  s.pages={};if(obj(o.pages)&&okPage(o.pages.sc5))s.pages.sc5=o.pages.sc5.slice();
+  /* The book drills used to count two notes to a beat. They now count four, as the page groups them, so a saved tempo halves and the speed stays where it was. */
+  if(o.bk!==1)for(const d of DRILLS)if(d.book&&obj(s.drills[d.id])){const x=s.drills[d.id]=JSON.parse(JSON.stringify(s.drills[d.id])),h=v=>Math.max(20,Math.round(v/2));
+    if(x.bpm>0)x.bpm=h(x.bpm);if(x.goal>0)x.goal=h(x.goal);if(obj(x.days))for(const k in x.days)if(obj(x.days[k])&&x.days[k].b>0)x.days[k].b=h(x.days[k].b);delete x.last;delete x.at}
+  s.bk=1;
   for(const k of ['tunes','takes'])if(!Array.isArray(s[k]))s[k]=[];for(const k of ['sung','seen'])if(!obj(s[k]))s[k]={};return s};
 let S=fresh(), canSave=true;
 try{const r=localStorage.getItem(STORE);if(r){const o=JSON.parse(r);if(valid(o))S=load(o);else localStorage.setItem(STORE+'.unreadable',r)}localStorage.setItem(STORE+'.t','1')}catch(e){canSave=false}
@@ -210,14 +217,14 @@ ${drum('K',230,46,48,'Kick')}${cym('A',97,73,38,'Crash')}${drum('T',193,114,32,'
 /* The mark: a ringed sun. */
 const BRAND=`<div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wsmark" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#ffc531"/><stop offset="1" stop-color="#ff7a1f"/></radialGradient></defs><g transform="rotate(-20 32 32)"><ellipse cx="32" cy="32" rx="29" ry="8.5" fill="none" stroke="#fdf1d8" stroke-width="2.6"/><circle cx="32" cy="32" r="16.5" fill="url(#wsmark)"/><path d="M3 32A29 8.5 0 0 0 61 32" fill="none" stroke="#fdf1d8" stroke-width="2.6"/></g></svg>Woodshed</div>`;
 
-const counts=d=>{const n=(d.beats||4),o=[];for(let b=1;b<=n;b++)o.push(...(d.sub===4?[b,'e','&amp;','a']:d.sub===2?[b,'&amp;']:d.sub===3?[b,'·','a']:[b]));return d.count?[...d.count]:o};
+const counts=d=>{const n=(d.beats||4),o=[];for(let b=1;b<=n;b++)o.push(...(d.sub===4?[b,'e','&amp;','a']:d.sub===2?[b,'&amp;']:d.sub===3?[b,'·','a']:[b]));return typeof d.count==='string'?[...d.count]:o};
 function grid(d){
   const n=(d.beats||4)*d.sub;
   if(!Object.keys(VOICES).some(v=>d.bars.some(b=>b[v])))return '';
   return d.bars.map((b,bi)=>{
     const vs=Object.keys(VOICES).filter(v=>b[v]);
     let h=`<div class="grid" style="grid-template-columns:auto repeat(${n},minmax(0,1fr))"><span>${d.bars.length>1?'Bar '+(bi+1):'Count'}</span>`+counts(d).map((c,i)=>`<em class="${i%d.sub?'':'bt'}" data-c="${bi}-${i}">${c}</em>`).join('');
-    if(b.stick)h+='<span>Hand</span>'+[...b.stick].map(c=>`<em>${c==='.'?'':c}</em>`).join('');
+    if(b.stick)h+='<span>Hand</span>'+[...b.stick].map((c,i)=>`<em data-c="${bi}-${i}">${c==='.'?'':c}</em>`).join('');
     vs.forEach(v=>{h+=`<span data-vo="${v}">${VOICES[v]}</span>`+[...b[v]].map((c,i)=>`<b class="${c==='-'?'h':c==='.'?'':c} ${i%d.sub?'':'bt'}" data-vo="${v}" data-c="${bi}-${i}"></b>`).join('')});
     return h+'</div>'}).join('');
 }
@@ -238,12 +245,40 @@ function open(step,list){
     P.voice=src.voice;P.shuffle=lockin&&done.length>1;
     setCode(P.shuffle?done[Math.floor(Math.random()*done.length)]:(x.at&&cs.includes(x.at)&&!S.sung[skey(src.voice,x.at)]?x.at:cs.find(c=>!S.sung[skey(src.voice,c)])||cs[0]));
   }
+  else if(src&&src.book)setEx(Number.isInteger(x.at)&&x.at>=src.first&&x.at<src.first+src.count?x.at:src.first);
   P.base=P.peak=P.bpm;P.ramp.to=finish();
   if($('#tourv'))$('#tourv').pause();
   $('#play').hidden=false;document.body.style.overflow='hidden';try{Promise.resolve(audio()).catch(()=>{})}catch(e){}drawPlayer();$('#play').scrollTop=0;$('#pclose').focus();
 }
 const finish=()=>{const s=P.src,g=s&&s.id&&!isPage(s)?T(s.id)[1]:0;return g>P.bpm?g:Math.min(300,P.bpm+20)};
 function setCode(c){P.code=c;P.onBar=0;P.d={...P.src,bars:[cellBar(c,P.voice,S.set.ride,S.set.feather)]};if(P.step.dial)S.set.dial.code=c;else if(P.src.id&&!P.shuffle)D(P.src.id).at=c}
+/* A page of stickings from a book: the drill walks through some of its exercises, so many repeats of each.
+   Once the page has been added under Library, each exercise is laid out under the count, and on the kit drill the right hand moves to the floor tom. */
+const exStick=n=>(S.pages.sc5||[])[n-1]||'';
+const exBar=(d,n)=>{const s=exStick(n),on=c=>[...s].map(x=>x===c?'x':'.').join('');return !s?{}:d.onKit?{stick:s,F:on('R'),S:on('L'),K:'x.......x.......'}:{stick:s,S:'x'.repeat(s.length)}};
+function setEx(n){P.ex=n;P.rep=0;P.d={...P.src,bars:[exBar(P.src,n)]};if(S.drills[P.src.id]||n!==P.src.first)D(P.src.id).at=n}
+const groups=s=>[0,1,2,3].map(i=>s.slice(i*4,i*4+4));
+function exChooser(){
+  const s=P.src, has=!!exStick(s.first), now=P.want||P.ex;
+  return `<fieldset><legend>Exercises ${s.first} to ${s.first+s.count-1} on page 5. Tap one to start from it</legend><div class="${has?'exlist':'crow'}">${[...Array(s.count)].map((_,i)=>{const n=s.first+i,k=exStick(n);
+    return `<button class="exb" data-a="ex" data-v="${n}" aria-pressed="${n===now}" aria-label="Exercise ${n}${k?': '+groups(k).join(', '):''}"><b>${n}</b>${k?groups(k).map(g=>`<span>${g}</span>`).join(''):''}</button>`}).join('')}</div>
+  ${has?'':'<p class="hint">To see each exercise laid out here, add page 5 from your own copy: Library, The books on the stand.</p>'}</fieldset>`;
+}
+const handsNow=()=>{const s=exStick(P.ex);return s?`<div class="cells hands" aria-label="Exercise ${P.ex}, beat by beat">${groups(s).map((g,i)=>`<div><small>Beat ${i+1}</small><b class="big">${g}</b></div>`).join('')}</div>`:''};
+/* Redraw what a change of bar or exercise touches, and leave the rest of the player alone. */
+function reshow(){const g=$('#pgrid'),t=$('#ptick');if(g)g.innerHTML=gridBox();if(t)t.innerHTML=tickBox();$$('.code').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===P.code));$$('.exb').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.v===(P.want||P.ex)))}
+/* Reads a pasted page: an exercise number, then its stickings, for each of the exercises. Lines may have lost their breaks or picked up other words on the way.
+   A number counts only if it stands alone or follows straight on from the exercise before. Returns the list, or says what is missing. */
+function readPage(text){
+  const t=String(text), re=/(\d{1,2})\s*[.):]?\s*((?:[RLrl][\s|,.\-]*)+)(?![A-Za-z])/g, got={}, odd={};let m,end=-1;
+  while((m=re.exec(t))){const n=+m[1], s=m[2].replace(/[^RLrl]/g,'').toUpperCase(), glued=m.index>0&&/[\dA-Za-z]/.test(t[m.index-1])&&m.index!==end;end=re.lastIndex;
+    if(glued||n<1||n>PAGE_N)continue;if(s.length===PAGE_LEN)got[n]=s;else if(!odd[n])odd[n]=s.length}
+  const have=Object.keys(got), bad=Object.keys(odd).find(n=>!got[n]), miss=[];for(let n=1;n<=PAGE_N;n++)if(!got[n])miss.push(n);
+  if(bad)return {err:`Exercise ${bad} has ${odd[bad]} stickings. Each one needs ${PAGE_LEN}.`};
+  if(!have.length)return {err:'No exercises found. Each line needs a number, then its stickings as R and L.'};
+  if(miss.length)return {err:`Found ${have.length} of ${PAGE_N} exercises. Still missing: ${miss.join(', ')}.`};
+  return {list:[...Array(PAGE_N)].map((_,i)=>got[i+1])};
+}
 const vidRow=k=>{const v=VIDEOS[k];return v?`<li class="vid"><div><a href="https://youtu.be/${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a><small>${esc(v.by)}, ${v.min} min. Needs internet.</small></div><button data-a="seen" data-v="${k}" aria-pressed="${!!S.seen[k]}">${S.seen[k]?'Seen':'Mark as seen'}</button></li>`:''};
 function chooser(){
   const s=P.src;
@@ -253,7 +288,7 @@ function chooser(){
 }
 const cellsNow=()=>`<div class="cells" aria-label="Cells in this bar">${[...P.code].map((c,i)=>`<div><small>Beat ${i+1}</small><b class="big">${+c||'–'}</b><span class="dots">${dots(c)}</span><small>${CELL_NAMES[+c]}</small></div>`).join('')}</div>`;
 const tickBox=c=>{c=c||P.code;const k=S.sung[skey(P.voice,c)];return `<div class="row tickbox">${k?`<b>Ticked on ${nice(k)}.</b><button data-a="unsing">Untick</button>`:c===P.code?`<button class="main" data-a="sing">It sings. Tick and date it</button>`:`<b>Bar ${c} comes in on the next bar line.</b>`}<small id="pbar"></small></div>`};
-const gridBox=()=>`${P.code?cellsNow():''}<div role="img" aria-label="${esc(sayGrid(P.d))}">${grid(P.d)}</div>`;
+const gridBox=()=>`${P.code?cellsNow():P.ex?handsNow():''}<div role="img" aria-label="${esc(sayGrid(P.d))}">${grid(P.d)}</div>`;
 function drawPlayer(){
   const {step,d,f,src}=P, a=step.free==='along'&&step.id2?byId[step.id2]:null, vs=d?Object.keys(VOICES).filter(v=>d.bars.some(b=>b[v])):[], pg=!!P.code, R=P.ramp;
   const opt=(act,v,cur,l)=>`<button data-a="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`;
@@ -270,7 +305,7 @@ function drawPlayer(){
   ${a&&a.track?`<p><b>${esc(a.on)}.</b> Listen for: ${esc(a.listen)}</p>`:''}
   <p>${esc(src?src.how:step.click?'Pick a tempo or tap one in. Everything below works here too: drop-outs, a gradual build, any number of beats.':f.how)}</p>
   ${d&&vs.length?`<div class="row" style="margin-bottom:16px"><button class="main" data-a="demo" id="pdemo">Listen first</button><small>Hear it with everything on before you play.</small></div>`:''}
-  ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}
+  ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}${P.ex?exChooser():''}
   ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Each line matches the colour of its drum or cymbal on the kit. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
   ${step.click?'':`<p><b>Watch for:</b> ${esc(src?src.watch:f.watch)}</p>`}
   ${src&&src.track?`<p><b>Hear it:</b> ${esc(src.track)}, ${esc(src.on)}. ${esc(src.listen)}</p>`:''}
@@ -321,7 +356,9 @@ function barStart(ev){
     if(P.want&&P.want!==P.code){setCode(P.want);ev.swap=true}P.want=null;
   }
   if(R.on&&!P.demo&&P.bar>0&&P.bar%R.every===0&&P.bpm!==R.to){P.bpm+=Math.sign(R.to-P.bpm)*Math.min(R.step,Math.abs(R.to-P.bpm));P.peak=Math.max(P.peak,P.bpm);ev.bpm=true}
-  if(d&&d.book&&!P.demo&&P.bar>0&&P.bar%d.reps===0)ping(ev.t);
+  if(P.ex&&!P.demo&&P.bar>0){const s=P.src;P.rep++;
+    if(P.want&&P.want!==P.ex){setEx(P.want);ev.swap=true}else if(P.rep>=s.reps){ping(ev.t);setEx(s.first+(P.ex-s.first+1)%s.count);ev.swap=true}
+    P.want=null}
 }
 /* The click's notes that fall inside one slot of the grid being played. n is how many there are to a beat: the first is the beat itself, and beat 1 takes the accent. */
 function clicks(t,i,beat,n){const s=i%P.sub,from=s/P.sub-1e-4,to=(s+1)/P.sub-1e-4,bs=60/P.bpm;for(let j=0;j<n;j++){const p=j/n;if(p>=from&&p<to)tick(t+(p-s/P.sub)*bs,j?0:beat?1:2)}}
@@ -332,7 +369,7 @@ function schedule(){
     else{
       if(i===0)barStart(ev);
       const d=P.d, tr=d&&d.trade, solo=tr&&Math.floor(P.bar/tr)%2===1, demo=P.demo, quiet=!demo&&P.gap&&Math.floor(P.bar/P.gap)%2===1, lv=level(), k=lv?lv[0]:1;
-      ev.say=demo?'Listen':solo?'Your four bars':quiet?'Sound off. Hold it':lv?lv[1]:d&&d.book?'Exercise '+(d.first+Math.floor(P.bar/d.reps)%d.count)+', repeat '+(P.bar%d.reps+1)+' of '+d.reps:P.shuffle?'Bar '+P.code:'';
+      ev.say=demo?'Listen':solo?'Your four bars':quiet?'Sound off. Hold it':lv?lv[1]:P.ex?'Exercise '+P.ex+', repeat '+(P.rep+1)+' of '+P.src.reps:P.shuffle?'Bar '+P.code:'';
       if(!quiet){
         if(!demo&&P.click)clicks(t,i,beat,P.click);
         if(d&&d.band&&(S.set.band||demo)){
@@ -358,10 +395,10 @@ function frame(){
   if(!P||!P.on)return;
   const now=ac.currentTime-Math.min(.3,ac.outputLatency||0);let q,last;
   while(queue.length&&queue[0].t<=now){q=queue.shift();
-    if(q.swap){$('#pgrid').innerHTML=gridBox();$('#ptick').innerHTML=tickBox();$$('.code').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===P.code))}
+    if(q.swap)reshow();
     if(q.bpm)paint();
     q.hits.forEach(v=>{const el=$(`#play .fl[data-k="${KIT_AT[v]}"]`);if(el)el.style.opacity=.9,el._t=performance.now()});
-    if(q.beat>=0){$$('#plights i').forEach((e,i)=>e.classList.toggle('on',i===q.beat));if(!calm)P.rip=performance.now(),P.rip1=q.beat===0}
+    if(q.beat>=0){$$('#plights i').forEach((e,i)=>e.classList.toggle('on',i===q.beat));$$('#pgrid .cells>div').forEach((e,i)=>e.classList.toggle('on',i===q.beat));if(!calm)P.rip=performance.now(),P.rip1=q.beat===0}
     last=q}
   if(last){$$('.at').forEach(e=>e.classList.remove('at'));if(last.c)$$(`[data-c="${last.c}"]`).forEach(e=>e.classList.add('at'));const s=$('#psay');if(s.textContent!==last.say)s.textContent=last.say}
   const n=performance.now(), rp=$('#play .rip');
@@ -371,7 +408,7 @@ function frame(){
 }
 async function start(demo){
   const p=P;p.demo=!!demo;p.end=0;try{await audio()}catch(e){}if(P!==p||P.on)return;
-  P.on=true;P.pos=0;P.bar=demo||!P.click&&!P.d?0:-1;P.nt=ac.currentTime+.12;queue=[];P.tickAt=performance.now();P.want=null;
+  P.on=true;P.pos=0;P.bar=demo||!P.click&&!P.d?0:-1;P.nt=ac.currentTime+.12;queue=[];P.tickAt=performance.now();P.want=null;P.rep=0;
   if(!demo){P.base=P.bpm;P.peak=Math.max(P.peak,P.bpm)}
   P.demoBars=P.d?(P.d.shape?P.d.shape.length*P.d.shapeBars:Math.max(4,P.d.bars.length)):0;
   timer=setInterval(beat,25);frame();paint();
@@ -387,10 +424,11 @@ function beat(){
 }
 function stop(){
   if(!P)return;const was=P.on&&!P.demo;P.on=false;P.demo=false;P.end=0;clearInterval(timer);cancelAnimationFrame(raf);queue=[];hush();
-  $$('.at').forEach(e=>e.classList.remove('at'));$$('#play .fl,#play .rip').forEach(e=>e.style.opacity=0);P.rip=0;$$('#plights i').forEach(e=>e.classList.remove('on'));const s=$('#psay');if(s)s.textContent='';
+  $$('.at').forEach(e=>e.classList.remove('at'));$$('#play .fl,#play .rip').forEach(e=>e.style.opacity=0);P.rip=0;$$('#plights i,#pgrid .cells>div').forEach(e=>e.classList.remove('on'));const s=$('#psay');if(s)s.textContent='';
   /* After a build, go back to where it started, ready for the next run. */
   if(was&&P.ramp.on&&P.bpm!==P.base)P.bpm=P.base;
   if(P.want&&P.code&&P.want!==P.code){setCode(P.want);P.want=null;const g=$('#pgrid');if(g){g.innerHTML=gridBox();$('#ptick').innerHTML=tickBox()}}
+  if(P.ex){if(P.want&&P.want!==P.ex)setEx(P.want);P.want=null;P.rep=0;reshow()}
   if(lock){lock.release().catch(()=>{});lock=null}save();paint();
 }
 /* Whatever tempo you leave a drill at is where it opens next time. */
@@ -440,7 +478,11 @@ library(){
   <section class="band"><h2>Watch at home</h2><p>${Object.keys(VIDEOS).length} lessons, picked to match the drills. Most are from Rick Dior's channel, with a few from Keith Carlock. They open in YouTube, so they need internet. ${seen} seen so far.</p>
   ${SHELF.map(([n,ks])=>`<details><summary><span><span class="big" style="font-size:25px">${esc(n)}</span><br><small>${ks.filter(k=>S.seen[k]).length} of ${ks.length} seen</small></span></summary><ul class="vids">${ks.map(vidRow).join('')}</ul></details>`).join('')}</section>
   <section class="band panel"><h2>Records to have with you</h2><p>The studio has no internet, so download these in your music app before Monday.</p><ul class="recs">${recs.map(d=>`<li><b>${esc(d.track)}</b>, ${esc(d.on)}<br><small>${esc(d.listen)}</small></li>`).join('')}</ul></section>
-  <section class="band"><h2>The books on the stand</h2><div class="two top"><div><h3>Stick Control</h3><p>George Lawrence Stone. The hands strand works through page 5 in five sittings, twenty repeats of each exercise, then takes the same page onto the kit. The app counts the repeats and tells you when to move on, so your eyes can stay on the page.</p></div>
+  <section class="band"><h2>The books on the stand</h2><div class="two top"><div id="sc"><h3>Stick Control</h3><p>George Lawrence Stone. The hands strand works through page 5 in five sittings, twenty repeats of each exercise, then takes the same page onto the kit. The app counts the repeats and tells you when to move on.</p>
+  ${S.pages.sc5?`<p><b>Page 5 is on this device.</b> Each Stick Control drill lays its exercises out under the count, with the sticking beneath. The page travels with Progress, Keep a copy.</p><div class="row"><button data-a="rmpage">Remove page 5</button></div>`
+  :`<p>The book is in copyright, so its exercises are not part of this app. To have each one laid out under the count, add page 5 from your own copy. Paste its 24 exercises below, one to a line: the number, then the sixteen stickings as R and L. They stay on this device.</p>
+  <form id="scform"><label for="scnew">Page 5, exercises 1 to 24</label><textarea id="scnew" rows="4" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="1 RLRL RLRL RLRL RLRL"></textarea><div class="row" style="margin-top:12px"><button>Add page 5</button></div></form>`}
+  <p id="scsay" role="status"></p></div>
   <div><h3>The Power of Practice</h3><p>Andy Sturges. The jazz strand follows it. Page 1 gives the seven cells, which the book calls chunks, and the numbers here match the book's. System One, pages 2 to 22, pairs them off: one page for each pair, fourteen bars a page. Open the book at the page shown, and the app plays each bar, times you and keeps the ticks and dates.</p><p>His checklist, in short: slow tempo, five minutes or more on a bar, feather the kick, breathe, listen, record yourself, play to music.</p></div></div></section>
   <section class="band panel"><h2>Setting up</h2><ul class="recs"><li><b>At home.</b> Run a cable from the iPad to the mix-in socket on your e-kit, so the click and the guide sounds arrive in your headphones with the drums. The iPad has no headphone socket, so this needs a USB-C to 3.5 mm adapter.</li><li><b>Not Bluetooth.</b> Wireless headphones and speakers delay the sound, which puts the click late. Use a cable for anything you play along to.</li><li><b>At the studio.</b> Use headphones, or a speaker loud enough to hear over the kit. Open the app once at home first, so it is ready without internet.</li><li><b>Screen.</b> The app asks the iPad to stay awake while it plays. If it still dims, set Auto-Lock to Never while you practise.</li></ul></section>`;
 },
@@ -494,7 +536,8 @@ const ACT={
   rto(v){P.ramp.to=Math.max(20,Math.min(300,P.ramp.to+ +v));$('#prto').textContent=P.ramp.to},
   auto(v){S.set.auto=!!+v;save();redraw()},
   ride(v){S.set.ride=v;save();swap(P.code,true)}, feather(v){S.set.feather=!!+v;save();swap(P.code,true)}, voice(v){P.voice=S.set.dial.voice=v;save();swap(P.code,true)},
-  code(v){swap(v)}, cell(v){const [b,c]=v.split('-');swap(P.code.slice(0,+b)+c+P.code.slice(+b+1))},
+  code(v){swap(v)}, ex(v){const n=+v;if(P.on&&!P.demo){P.want=n===P.ex?null:n;$$('.exb').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.v===n))}else{if(P.on)stop();setEx(n);save();redraw()}},
+  rmpage(){delete S.pages.sc5;save();const y=scrollY;render();scrollTo(0,y);$('#scsay').textContent='Page 5 removed from this device.'}, cell(v){const [b,c]=v.split('-');swap(P.code.slice(0,+b)+c+P.code.slice(+b+1))},
   sing(){const src=P.src;S.sung[skey(P.voice,P.code)]=today();P.sungNow++;const d=day();d.sung=(d.sung||0)+1;let nx=P.code;
     if(src.id){const cs=codes(src),i=cs.indexOf(P.code),to=[...cs.slice(i+1),...cs.slice(0,i)].find(c=>!S.sung[skey(P.voice,c)]);if(to)nx=to;else{const x=D(src.id);if(!x.learned){x.learned=today();x.gap=7;x.due=add(today(),7)}}}
     save();swap(nx,true)},
@@ -547,6 +590,7 @@ document.addEventListener('change',e=>{const x=e.target;
   if(/^v(Click|Kit|Band)$/.test(x.id))save();
   if(x.id==='file'&&x.files[0]){x.files[0].text().then(t=>{let o;try{o=JSON.parse(t)}catch(e){}if(!valid(o)){$('#confirm').textContent='That file is not a copy from this app. Nothing has changed.';return}incoming=o;$('#confirm').innerHTML=`<p>This replaces what is on this device with a copy holding ${Object.keys(o.log).length} days.</p><div class="row"><button class="main" data-a="replace">Replace</button><button data-a="keep">Keep what I have</button></div>`});x.value=''}});
 document.addEventListener('submit',e=>{e.preventDefault();const id=e.target.id;
+  if(id==='scform'){const r=readPage($('#scnew').value);if(r.err){$('#scsay').textContent=r.err;return}S.pages.sc5=r.list;save();const y=scrollY;render();scrollTo(0,y);$('#scsay').textContent='Page 5 added: '+PAGE_N+' exercises. Open a Stick Control drill to see them.'}
   if(id==='gform'){const v=$('#gnew').value.trim();if(v){S.goals.push({t:v});save();render();$('#gnew').focus()}}
   if(id==='tform'){const v=$('#tnew').value.trim();if(v){S.tunes.push({t:v,d:today()});save();render();$('#tnew').focus()}}
   if(id==='kform'){S.takes.push({d:today(),what:$('#kwhat').value.trim()||'A take',m:[0,1,2,3].map(j=>+$('#km'+j).value),note:$('#knote').value.trim()});save();render()}});

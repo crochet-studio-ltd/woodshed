@@ -10,7 +10,7 @@ fonts=''.join("@font-face{font-family:'%s';font-style:%s;font-weight:%s;font-dis
 # The two tiles behind everything: film grain and a field of stars.
 css=rd('style.css').replace('url(GRAIN)','url(data:image/png;base64,%s)'%b64('art/grain.png')).replace('url("STARS")','url(data:image/svg+xml;base64,%s)'%b64('art/stars.svg'))
 h=rd('shell.html')
-ver='3.2, '+datetime.date.today().strftime('%-d %B %Y')
+ver='3.3, '+datetime.date.today().strftime('%-d %B %Y')
 for k,v in {'FONTS':fonts,'CSS':css,'PLAN':'const BUILD='+json.dumps(ver)+', SAMPLES='+rd('samples.json')+';\n'+rd('plan.js'),'APP':rd('app.js')}.items(): h=h.replace('/*%s*/'%k,v)
 (out/'index.html').write_text(h)
 (out/'sw.js').write_text(rd('sw.js').replace('VERSION',hashlib.sha256(h.encode()).hexdigest()[:10]))

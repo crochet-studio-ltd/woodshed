@@ -77,7 +77,7 @@ const SHELF = [
  ['Brushes, for later',['brush1','brush2','brush3']]
 ];
 
-const SC = 'Open Stick Control at page 5. Play each exercise twenty times without stopping, then go straight to the next. The counter shows the exercise and the repeat, and a high ping tells you when to move on.';
+const SC = 'Open Stick Control at page 5. Play each exercise twenty times without stopping, then go straight to the next. Each one is sixteen notes, four to a beat here. The counter shows the exercise and the repeat, and a high ping tells you when to move on.';
 
 /* ---------- HANDS: a pad or the snare, three minutes a day ---------- */
 const HANDS = [
@@ -88,7 +88,7 @@ const HANDS = [
    bars:[{stick:'RRRRRRRR', S:'xxxxxxxx'},{stick:'LLLLLLLL', S:'xxxxxxxx'}],
    how:'Eight strokes with the right hand, then eight with the left. Throw the stick down, let it come back up by itself, and go with it.',
    watch:'Same height, same spot on the head, same sound. The weaker hand copies the stronger one.'},
-  {id:'h9', name:'Stick Control, page 5: 1 to 4', book:true, reps:20, first:1, count:4, sub:2, tempo:[110,150,190], bars:[{}], video:['singles'],
+  {id:'h9', name:'Stick Control, page 5: 1 to 4', book:true, reps:20, first:1, count:4, sub:4, tempo:[55,75,95], bars:[{}], video:['singles'],
    how:SC,
    watch:'Stay loose. Stone says to stop at the slightest feeling of tension. Right and left should sound like the same hand.'},
   {id:'h1', name:'Singles into doubles', sub:4, tempo:[70,100,120], video:['doubles2','carlockdoubles'],
@@ -99,7 +99,7 @@ const HANDS = [
    bars:[{stick:'RRLLRRLLRRLLRRLL', S:'oXoXoXoXoXoXoXoX'}],
    how:'Slow doubles with the second note of each pair louder than the first. It feels backwards, and it is the quickest way to doubles that sound like singles.',
    watch:'Use the fingers to throw the second note. Once it works, even the two notes out and keep the feeling.'},
-  {id:'h10', name:'Stick Control, page 5: 5 to 8', book:true, reps:20, first:5, count:4, sub:2, tempo:[110,150,190], bars:[{}], video:['matched2'],
+  {id:'h10', name:'Stick Control, page 5: 5 to 8', book:true, reps:20, first:5, count:4, sub:4, tempo:[55,75,95], bars:[{}], video:['matched2'],
    how:'Page 5 again, exercises 5 to 8. Twenty of each, no gaps. These mix singles and doubles, so listen for one unbroken stream.',
    watch:'If you can hear which hand is playing, slow down until you can\'t.'}]},
  {id:'accent', name:'Loud and soft', player:'Accents, taps and the paradiddle',
@@ -117,7 +117,7 @@ const HANDS = [
    bars:[{stick:'RLRLRLRLRLRL', S:'XooXooXooXoo'},{stick:'RLRLRLRLRLRL', S:'oXooXooXooXo'},{stick:'RLRLRLRLRLRL', S:'ooXooXooXooX'}],
    how:'Alternating triplets with one accent in every beat. Bar one accents the first note, bar two the middle one, bar three the last.',
    watch:'These are the three places a note can sit inside a swung beat. You will meet them again in the jazz strand as cells 1, 2 and 3.'},
-  {id:'h11', name:'Stick Control, page 5: 9 to 13', book:true, reps:20, first:9, count:5, sub:2, tempo:[110,150,190], bars:[{}], video:['sequence'],
+  {id:'h11', name:'Stick Control, page 5: 9 to 13', book:true, reps:20, first:9, count:5, sub:4, tempo:[55,75,95], bars:[{}], video:['sequence'],
    how:'Page 5, exercises 9 to 13. Whisper the first ten repeats of each, then play the second ten at full voice.',
    watch:'Keep the tempo when the volume jumps. Most people speed up as they get louder.'}]},
  {id:'rolls', name:'Rolls and silk', player:'The snare vocabulary of Philly Joe Jones and Elvin Jones',
@@ -127,7 +127,7 @@ const HANDS = [
    bars:[{stick:'RLLRRLRLLRRL', S:'XooooXXooooX'}],
    how:'Right, left left, right right, left. Accent the first and last notes and tuck the doubles underneath.',
    watch:'The two accents meet across the beat. Once it flows, the kit strand puts those accents on the toms.'},
-  {id:'h12', name:'Stick Control, page 5: 14 to 18', book:true, reps:20, first:14, count:5, sub:2, tempo:[110,150,190], bars:[{}], video:['warmup'],
+  {id:'h12', name:'Stick Control, page 5: 14 to 18', book:true, reps:20, first:14, count:5, sub:4, tempo:[55,75,95], bars:[{}], video:['warmup'],
    how:'Page 5, exercises 14 to 18. Twenty of each, no gaps.',
    watch:'Stick heights stay equal. Glance down now and then and check.'},
   {id:'h19', name:'Five-stroke roll', sub:4, tempo:[60,90,120], video:['doubles'],
@@ -138,7 +138,7 @@ const HANDS = [
    bars:[{stick:'RLRRLLRLRRLL', S:'XoooooXooooo'},{stick:'LRLLRRLRLLRR', S:'XoooooXooooo'}],
    how:'Right left, right right, left left. Six notes with one accent. Bar one leads with the right hand and bar two with the left.',
    watch:'It should roll. This sticking is how drummers pour triplets round a kit.'},
-  {id:'h18', name:'Stick Control, page 5: 19 to 24', book:true, reps:20, first:19, count:6, sub:2, tempo:[110,150,190], bars:[{}], video:['moeller2'],
+  {id:'h18', name:'Stick Control, page 5: 19 to 24', book:true, reps:20, first:19, count:6, sub:4, tempo:[55,75,95], bars:[{}], video:['moeller2'],
    how:'Page 5, exercises 19 to 24. That completes the page.',
    watch:'By now the page should feel like one long exercise. Tick it in pencil and date it.'},
   {id:'h21', name:'Buzz roll, one long ribbon', sub:3, tempo:[60,76,96], shape:[[.35,'Quiet'],[.6,'Growing'],[1,'Full'],[.6,'Falling']], shapeBars:1, video:['doubles'],
@@ -180,7 +180,7 @@ const KIT = [
    how:'The six-stroke roll with its two accents lifted out: the right hand\'s on the floor tom, the left hand\'s on the high tom. The doubles stay on the snare and the hi-hat foot keeps 2 and 4.',
    watch:'Accents loud, doubles tucked under. This is the sound of triplets pouring round a kit.',
    track:'Pursuance', on:'John Coltrane, A Love Supreme, with Elvin Jones', listen:'The drum solo that opens it.'},
-  {id:'h13', name:'Stick Control on the kit', book:true, reps:20, first:1, count:8, sub:2, tempo:[100,140,180], bars:[{}], video:['warmupKit'],
+  {id:'h13', name:'Stick Control on the kit', book:true, reps:20, first:1, count:8, onKit:true, sub:4, tempo:[50,70,90], bars:[{}], video:['warmupKit'],
    how:'Back to page 5, exercises 1 to 8. Right hand on the floor tom or ride, left hand on the snare, kick on 1 and 3. The same stickings turn into grooves and fills.',
    watch:'This is the bridge from the pad to the kit. Move the right hand somewhere new each time the exercise changes.'}]},
  {id:'cycle', name:'Precision and power', player:'Jaki Liebezeit, with Can',

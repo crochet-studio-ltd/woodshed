@@ -20,6 +20,7 @@ for(const [name,blocks,order] of [['hands',P.HANDS,P.HANDS_ORDER],['kit',P.KIT,P
     (d.video||[]).forEach(v=>{if(!P.VIDEOS[v])err(d.id+' video '+v)});
     if(d.track&&(!d.on||!d.listen))err(d.id+' track without on/listen');
     if(d.book&&(!d.reps||!d.first||!d.count))err(d.id+' book fields');
+    if(d.book&&(d.sub!==4||(d.beats||4)!==4||d.first<1||d.first+d.count-1>24))err(d.id+' a book exercise is sixteen notes, four to a beat, and the page has 24');
   }
   order.forEach(i=>{if(!ids.includes(i))err(name+' order has unknown '+i)});ids.forEach(i=>{if(!order.includes(i))err(name+' order misses '+i)});
   if(new Set(order).size!==order.length)err(name+' order repeats');

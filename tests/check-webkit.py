@@ -57,6 +57,13 @@ try:
     time.sleep(.5);click('#pgo');d.save_screenshot(O+'click.png');over('click');warn();click('#pclose')
     s=json.loads(js('return localStorage["woodshed.v1"]'))['set'];got=[s.get(k) for k in ['click','click3','clickM','snd','acc','vClick','vKit','vBand']];print('click:',made,got)
     if got!=[1,1,1,'wood','clave',55,70,35]:bad.append('CLICK settings not saved as chosen %r'%got)
+    # a page of stickings, made up for the check: add it in the Library, then see a drill lay it out and play it
+    page='\n'.join('%d %s'%(n,''.join('RL'[(n*i+i//3)%2] for i in range(16))) for n in range(1,25))
+    click('nav [data-v=library]');js('document.querySelectorAll("details").forEach(d=>d.open=true)');q('#scnew').send_keys(page);click('#scform button');time.sleep(.3);said=txt('#scsay');over('library');d.save_screenshot(O+'page-added.png')
+    click('nav [data-v=path]');js('document.querySelectorAll("details").forEach(d=>d.open=true)');click('[data-a=drill][data-v=h10]');time.sleep(.3);cells=''.join(e.text for e in d.find_elements(By.CSS_SELECTOR,'.cells.hands .big'))
+    js('const s=document.querySelector("#pslide");s.value=240;s.dispatchEvent(new Event("input",{bubbles:true}))');click('#pgo');time.sleep(1.8);click('.exb[data-v="6"]');time.sleep(1.4);now=txt('#psay');lit=len(d.find_elements(By.CSS_SELECTOR,'#pgrid .at'));d.save_screenshot(O+'book.png');over('book');warn()
+    click('#pgo');click('#pclose');print('page of stickings:',said,'|',cells,'|',now,'| lit',lit)
+    if 'Page 5 added' not in said or cells!=''.join('RL'[(5*i+i//3)%2] for i in range(16)) or 'Exercise 6' not in now or lit<3:bad.append('BOOK page %r %r %r %r'%(said,cells,now,lit))
     # progress forms and saved state
     click('nav [data-v=log]');q('#tnew').send_keys('Vitamin C');click('#tform button');time.sleep(.2)
     s=json.loads(js('return localStorage["woodshed.v1"]'));print('saved: tunes',[t['t'] for t in s['tunes']],'| sung',list(s['sung']),'| drills',{k:v['bpm'] for k,v in s['drills'].items()},'| secs today',list(s['log'].values())[0]['secs'])
