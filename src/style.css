@@ -75,6 +75,8 @@ nav button[aria-pressed=true]{background:none;border-color:var(--text);color:var
 .steps li:last-child{border-bottom:1px solid var(--line)}
 .steps .big{display:grid;align-content:center;justify-items:start;width:58px;height:58px;font-size:34px;line-height:.9;font-variant-numeric:tabular-nums}
 .steps .big small{display:block;margin-top:5px;font-size:10px;line-height:1;letter-spacing:.14em;color:var(--mute)}
+.steps .row{flex-wrap:nowrap;gap:16px}.steps .link{font-size:14px;color:var(--mute);white-space:nowrap}.stepdone{margin-top:16px;padding:12px 14px;border:1px solid var(--text)}
+@media(max-width:520px){.steps li{grid-template-columns:44px 1fr}.steps .row{grid-column:2;justify-content:space-between}}
 .steps li.done .big{color:var(--mute);font:300 30px/.9 var(--sans)}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;max-width:400px;text-align:center;margin:0 0 16px;font-size:10.5px;line-height:1;color:var(--mute)}
 .week i{display:block;height:4px;margin-bottom:9px;background:var(--line)}

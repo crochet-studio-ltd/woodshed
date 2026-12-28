@@ -62,15 +62,21 @@ function cellBar(code,voice,ride,feather){
 /* ---------- what to practise ---------- */
 const current=s=>{const pin=S.cur[s];return pin&&byId[pin]&&byId[pin].strand===s&&!peek(pin).learned?pin:ORDER[s].find(i=>!peek(i).learned)||null};
 const learned=()=>DRILLS.filter(d=>peek(d.id).learned).map(d=>d.id);
+/* What was played on a day: anything rated then, and anything played or marked as done without a rating. */
+const yday=()=>add(today(),-1), playedOn=(id,k)=>!!peek(id).days[k]||!!(S.log[k]&&Array.isArray(S.log[k].ids)&&S.log[k].ids.includes(id));
+const logPlay=id=>{const d=day();if(!Array.isArray(d.ids))d.ids=[];if(id&&!d.ids.includes(id))d.ids.push(id)};
+/* Today's drill in a strand. Whatever you played yesterday rests today and the next one in line takes its turn, so two drills alternate
+   until one is learned. A drill you chose yourself with "Work on this now" stays put. */
+const todays=s=>{const c=current(s),y=yday();if(!c||S.cur[s]===c||!playedOn(c,y))return c;return ORDER[s].find(i=>i!==c&&!peek(i).learned&&!playedOn(i,y))||c};
 /* Lock in: whatever is most overdue. Drills finished today wait until tomorrow. */
-const review=(n,skip=[])=>learned().filter(i=>!skip.includes(i)&&peek(i).learned!==today()).sort((a,b)=>(peek(a).due||'').localeCompare(peek(b).due||'')).slice(0,n);
+const review=(n,skip=[])=>learned().filter(i=>!skip.includes(i)&&peek(i).learned!==today()&&!playedOn(i,yday())).sort((a,b)=>(peek(a).due||'').localeCompare(peek(b).due||'')).slice(0,n);
 const mode=()=>{const t=S.log[today()];return t&&t.mode||(dow(today())===0?'studio':'daily')};
 const withTrack=id=>{const d=id&&byId[id];if(!d)return null;if(d.track)return d.id;const o=blockOf(d).drills.find(x=>x.track);return o?o.id:null};
 /* The plan is fixed once the day starts, so finishing a drill does not reshuffle the list. */
 function plan(){
   const t=S.log[today()], m=mode();
   if(t&&t.plan&&t.plan.v===2&&t.plan[m])return t.plan[m].filter(s=>!s.id||byId[s.id]);
-  const h=current('hands'), k=current('kit'), j=current('jazz'), now=[h,k,j].filter(Boolean), L=[];
+  const h=todays('hands'), k=todays('kit'), j=todays('jazz'), now=[h,k,j].filter(Boolean), L=[];
   if(m==='daily'){
     /* Kit and jazz take turns through the week. */
     const main=dow(today())%2===1?(k||j):(j||k), back=review(2,now);
@@ -311,14 +317,17 @@ function drawPlayer(){
 }
 function feelHtml(){
   const {src,rated}=P, nx=nextStep(), pg=isPage(src)&&!P.shuffle;
-  const done=rated?`<p style="margin-top:14px" role="status">${esc(doneText())}</p><div class="row">${nx?`<button class="main" data-a="next">Next: ${esc(stepName(nx))}</button>`:`<button class="main" data-a="close">Finish</button>`}</div>`:'';
+  if(P.easyNext)return `<p class="stepdone" role="status"><b>✓ Marked as learned.</b> Next in line: ${esc(byId[P.easyNext].name)}.</p><div class="row"><button class="main" data-a="easynext">Play it now</button><button data-a="feel" data-v="done">Leave it for another day</button></div>`;
+  const all=P.list&&P.step.k?P.list.length:0, n=all?P.list.filter(x=>(S.log[today()]||{steps:{}}).steps[x.k]).length:0;
+  const done=rated?`<p class="stepdone" role="status"><b>✓ ${all?`Step done, ${n} of ${all}.`:'Done.'}</b> ${esc(doneText())}</p><div class="row">${nx?`<button class="main" data-a="next">Next: ${esc(stepName(nx))}</button>`:`<button class="main" data-a="close">Finish</button>`}</div>`:'';
   if(pg)return rated?done:`<div class="row"><button class="main" data-a="feel" data-v="done">Done for today</button><small>Ticks are saved as you make them.</small></div>`;
-  if(src&&src.id)return `<h3 style="margin-bottom:10px">How did that feel?</h3><div class="opts">${[['no','Not yet'],['ok','Getting there'],['solid','Solid']].map(x=>`<button data-a="feel" data-v="${x[0]}" aria-pressed="${rated===x[0]}">${x[1]}</button>`).join('')}</div>${done}`;
+  if(src&&src.id)return `<h3 style="margin-bottom:10px">How did that feel?</h3><div class="opts">${[['no','Not yet'],['ok','Getting there'],['solid','Solid'],...(isPage(src)?[]:[['easy','Too easy']])].map(x=>`<button data-a="feel" data-v="${x[0]}" aria-pressed="${rated===x[0]}">${x[1]}</button>`).join('')}</div>${done}`;
   return rated?done:`<div class="row"><button class="main" data-a="feel" data-v="done">Done</button></div>`;
 }
 function doneText(){
   const {src}=P;if(!src||!src.id)return 'Saved.';const x=peek(src.id), pg=isPage(src);
   if(pg&&!P.shuffle){const n=sungIn(src),all=codes(src).length;return n>=all?'Every bar on this page is ticked. It comes back now and then so it stays with you.':`Saved. ${P.sungNow?P.sungNow+(P.sungNow===1?' bar':' bars')+' ticked today. ':''}${n} of ${all} so far.`}
+  if(P.rated==='easy')return `Noted. It comes back in ${x.gap} days.`;
   if(x.learned===today())return `That one is learned. It comes back in ${x.gap} days so it stays with you.`;
   if(x.learned)return `Saved. You will see this again on ${nice(x.due)}${pg?'':', at '+x.bpm}.`;
   return `Saved. Next time starts at ${x.bpm}.`;
@@ -417,7 +426,7 @@ function stop(){
 }
 /* Whatever tempo you leave a drill at is where it opens next time. */
 function keepTempo(){const s=P.step,src=P.src;if(s.click)S.set.metro=P.bpm;else if(s.dial)S.set.dial.bpm=P.bpm;else if(src&&src.id&&(isPage(src)||!P.rated))D(src.id).bpm=P.ramp.on?P.base:P.bpm}
-function close(){stop();keepTempo();save();P=null;$('#play').hidden=true;$('#phelp').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render()}
+function close(){stop();keepTempo();if(P.easyNext){day().steps[P.step.k]='easy';P.easyNext=null}else if(P.secs>=30&&!P.demoOnly){if(P.src&&P.src.id)logPlay(P.src.id);if(P.step.k&&!P.rated)day().steps[P.step.k]='played'}save();P=null;$('#play').hidden=true;$('#phelp').hidden=true;$('#play').innerHTML='';document.body.style.overflow='';render()}
 const setBpm=n=>{const o=P.bpm,R=P.ramp;P.bpm=Math.max(20,Math.min(300,Math.round(n)));if(!P.on&&R.on&&R.to!==o&&Math.sign(R.to-P.bpm)!==Math.sign(R.to-o)){R.to=Math.max(20,Math.min(300,R.to+P.bpm-o));const e=$('#prto');if(e)e.textContent=R.to}if(P.on){P.base=P.bpm;P.peak=Math.max(P.peak,P.bpm)}else P.base=P.peak=P.bpm;paint()};
 
 /* ---------- views ---------- */
@@ -430,8 +439,8 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nextVideo=L=>{for(const s of L){const v=(s.id?byId[s.id].video:s.free&&FREE[s.free].video)||[];const k=v.find(x=>!S.seen[x]);if(k)return k}return null};
 /* Help: a short account of each part of the app, in the order you meet them. The same sections open from the top of each page and from the player. */
 const HELP=[
-['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands, five round the kit or on jazz (they take turns), and two to lock in your time.','Choose <b>Studio session</b> for the long one, about fifty minutes, with a record to play along to and a take to record and listen back to.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
-['player','The player',['Every drill opens in the player. On the left are the kit, the timer, the tempo and <b>Start</b>. On the right is what to play, laid out like drum tab and read left to right. A big dot is an accent and a hollow dot is soft.','<b>Listen first</b> plays a new drill with everything on. <b>Start</b> gives one bar of count-in, then the guide plays with you. A marker runs along the tab and each drum fills as it sounds.','<b>Guide sounds</b> turns off the part you are playing and keeps the rest. <b>Make the sound drop out</b> silences everything for a bar or two, lights included, so you find out whether you held the time.','When you stop, say how it felt. Be honest, as that answer sets the next tempo.']],
+['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands, five round the kit or on jazz (they take turns), and two to lock in your time.','Choose <b>Studio session</b> for the long one, about fifty minutes, with a record to play along to and a take to record and listen back to.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. A step is logged as done when you say how it felt, when you close it after playing, or when you press <b>Mark as done</b>. When every step is done the page says <b>Session done</b>.','What you played yesterday rests today, so two drills in each strand take turns until one is learned. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
+['player','The player',['Every drill opens in the player. On the left are the kit, the timer, the tempo and <b>Start</b>. On the right is what to play, laid out like drum tab and read left to right. A big dot is an accent and a hollow dot is soft.','<b>Listen first</b> plays a new drill with everything on. <b>Start</b> gives one bar of count-in, then the guide plays with you. A marker runs along the tab and each drum fills as it sounds.','<b>Guide sounds</b> turns off the part you are playing and keeps the rest. <b>Make the sound drop out</b> silences everything for a bar or two, lights included, so you find out whether you held the time.','When you stop, say how it felt. Be honest, as that answer sets the next tempo. <b>Too easy</b> marks the drill as learned and offers the next one in line there and then.']],
 ['tempo','Tempo',['Every tempo is yours, from 20 to 300. Drag the slider, use the buttons either side of the number, or tap it in with <b>Tap tempo</b>. <b>Half speed</b> halves it for a hard bar.','<b>Build the tempo as you play</b> raises it a little every few bars. <b>Make this my goal</b> sets your own goal for a drill in place of the suggested one.','A drill counts as learned after three solid days at its goal tempo. After that it comes back every so often so it stays with you.']],
 ['click','The click',['The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. It can also be off.','<b>Sound</b> and <b>Accent</b> are chosen apart, so beat 1 can stand out or not. Tapping one plays it.','Under <b>Volume</b>, three sliders set the click, the guide sounds, and the bass and keys apart. The app remembers your click for straight drills, triplet drills and the metronome separately.']],
 ['pages','The Power of Practice',['The jazz strand follows the book. Its seven chunks are the app\'s cells 1 to 7, with the same numbers, played against the ride and the hi-hat on 2 and 4.','Each page drill is one page of the book: tap a bar to work on it, and the four beats show which cell falls where. Stay on one bar, slowly, until it stops sounding like an exercise.','When a bar sings, press <b>It sings. Tick and date it</b>. A page is complete when every bar is ticked. <b>Dial a bar</b>, on Path, builds any bar from four cells.']],
@@ -450,11 +459,11 @@ today(){
   const L=plan(), t=S.log[today()]||{steps:{},note:''}, m=mode(), nx=L.find(s=>!t.steps[s.k]), ms=L.find(s=>s.k==='main'||s.k==='kit')||L.find(s=>s.id), main=ms&&byId[ms.id], tot=L.reduce((a,s)=>a+s.min,0), mon=add(today(),-dow(today()));
   const wk=DAYN.map((n,i)=>add(mon,i)), cnt=wk.filter(did).length, b=main&&blockOf(main), vid=nextVideo(L);
   const inst=fresher?`<section class="warn">A newer version of the app is ready. <button data-a="reload">Load it</button></section>`:web&&ios&&!app?`<section class="warn"><b>Put this on your iPad:</b> tap the Share button, then Add to Home Screen. Open it once from the new icon while you are still online. Practise from the icon, as progress made here in Safari stays in Safari.</section>`:web&&!S.set.seenOff?`<section class="warn" id="offbar"><span id="offt">${offText()}</span> ${offline?'<button data-a="okoff">Got it</button>':''}</section>`:'';
-  return inst+`<section class="band hero"><div class="two"><div>${brand('today')}<p class="eyebrow">${nice(today())}</p><h1 style="margin:4px 0 12px">${esc(main?main.name:'Lock in')}</h1>${main?`<p>${esc(main.how)}</p>`:''}${b?`<p>${esc(b.name)}: ${esc(b.player)}.</p>`:''}
-  <div class="row" style="margin:16px 0">${nx?`<button class="main" data-a="step" data-v="${nx.k}">${Object.keys(t.steps).length?'Carry on':'Start'}: ${tot} minutes</button>`:`<b>All done for today.${mins(today())?' '+mins(today())+' minutes played.':''}</b>`}</div>
+  return inst+`<section class="band hero"><div class="two"><div>${brand('today')}<p class="eyebrow">${nice(today())}</p>${nx?`<h1 style="margin:4px 0 12px">${esc(main?main.name:'Lock in')}</h1>${main?`<p>${esc(main.how)}</p>`:''}${b?`<p>${esc(b.name)}: ${esc(b.player)}.</p>`:''}`:`<h1 style="margin:4px 0 12px">Session done</h1><p>${L.length} of ${L.length} steps${mins(today())?', '+mins(today())+(mins(today())===1?' minute':' minutes')+' played':''}. That is ${cnt} of ${S.weekTarget} days this week.</p>`}
+  <div class="row" style="margin:16px 0">${nx?`<button class="main" data-a="step" data-v="${nx.k}">${Object.keys(t.steps).length?'Carry on':'Start'}: ${tot} minutes</button>`:`<b class="tag">✓ Logged for ${nice(today())}</b>`}</div>
   <div class="row" role="group" aria-label="Session length"><button data-a="mode" data-v="daily" aria-pressed="${m==='daily'}">10 minutes</button><button data-a="mode" data-v="studio" aria-pressed="${m==='studio'}">Studio session</button></div></div>${kit('t')}</div></section>
-  <section class="band"><h2>${m==='studio'?'Tonight\'s session':'Your ten minutes'}</h2><ol class="steps">${L.map(s=>`<li class="${t.steps[s.k]?'done':''}"><span class="big">${t.steps[s.k]?'✓':s.min}<small>${t.steps[s.k]?'done':'min'}</small></span><div><h3>${esc(stepName(s))}</h3><small>${esc(stepNote(s))}</small></div><button data-a="step" data-v="${s.k}" aria-label="Open ${esc(stepName(s))}">Open</button></li>`).join('')}</ol>
-  <p class="key" style="margin-top:14px">Too easy, or not what you want today? Under Path you can mark anything you already have, or pick the drill to work on.</p></section>
+  <section class="band"><h2>${m==='studio'?'Tonight\'s session':'Your ten minutes'}</h2><ol class="steps">${L.map(s=>`<li class="${t.steps[s.k]?'done':''}"><span class="big">${t.steps[s.k]?'✓':s.min}<small>${t.steps[s.k]?'done':'min'}</small></span><div><h3>${esc(stepName(s))}</h3><small>${t.steps[s.k]?'Done today'+({solid:': solid',ok:': getting there',no:': not yet',easy:': too easy'}[t.steps[s.k]]||''):esc(stepNote(s))}</small></div><div class="row">${t.steps[s.k]?'':`<button class="link" data-a="did" data-v="${s.k}" aria-label="Mark ${esc(stepName(s))} as done">Mark as done</button>`}<button data-a="step" data-v="${s.k}" aria-label="Open ${esc(stepName(s))}">${t.steps[s.k]?'Again':'Open'}</button></div></li>`).join('')}</ol>
+  <p class="key" style="margin-top:14px">A step counts as done when you say how it felt, or close it after playing. Say <b>Too easy</b> and the next drill comes straight in. What you played yesterday rests today.</p>${did(yday())?'':`<p class="key">Played yesterday and it did not log? <button class="link" data-a="yday">Mark yesterday as done</button> and today moves on to the next drills.</p>`}</section>
   ${vid?`<section class="band panel"><h2>To watch at home</h2><p>Goes with today's practice. Before or after, whenever suits.</p><ul class="vids">${vidRow(vid)}</ul></section>`:''}
   <section class="band ${vid?'':'panel'}"><div class="two top"><div><h2>${cnt} of ${S.weekTarget} days this week</h2><div class="week">${wk.map((k,i)=>`<div class="${did(k)?'on':''} ${k===today()?'now':''}"><i></i>${DAYN[i][0]}<span hidden>${did(k)?'played':''}</span></div>`).join('')}</div></div>
   <div><label for="note">What did you notice today?</label><textarea id="note" placeholder="Ride felt heavy until I loosened my grip">${esc(t.note)}</textarea></div></div></section>`;
@@ -535,8 +544,20 @@ const ACT={...KACT,
     if(src.id){const cs=codes(src),i=cs.indexOf(P.code),to=[...cs.slice(i+1),...cs.slice(0,i)].find(c=>!S.sung[skey(P.voice,c)]);if(to)nx=to;else{const x=D(src.id);if(!x.learned){x.learned=today();x.gap=7;x.due=add(today(),7)}}}
     save();swap(nx,true)},
   unsing(){const c=P.want||P.code;if(c!==P.code){delete S.sung[skey(P.voice,c)];save();return swap(c)}delete S.sung[skey(P.voice,P.code)];P.sungNow=Math.max(0,P.sungNow-1);save();swap(P.code,true)},
-  feel(v){stop();const src=P.src;if(src&&src.id&&(!isPage(src)||P.shuffle))rate(src.id,v,P.peak,P.ramp.on?P.base:P.bpm);else{keepTempo();const x=src&&src.id&&D(src.id);if(x&&x.learned&&x.learned!==today()&&P.step.k){x.gap=Math.min(60,(x.gap||7)*2);x.due=add(today(),x.gap)}}const d=day();if(P.step.k)d.steps[P.step.k]=v;else if(src&&src.id)d.steps['x'+src.id]=v;P.rated=v;save();$('#pfeel').innerHTML=feelHtml();$('#pfeel').scrollIntoView({block:'nearest'})},
+  feel(v){stop();const src=P.src;
+    /* Too easy: the drill counts as learned from today, and the next one in its strand is offered there and then. */
+    if(v==='easy'&&src&&src.id){const x=D(src.id),t=today(),was=x.learned;delete x.last;x.days[t]={f:'solid',b:P.bpm};
+      if(was){x.gap=Math.min(60,(x.gap||3)*4);x.due=add(t,x.gap)}else{x.learned=t;x.gap=7;x.due=add(t,7);x.bpm=Math.max(P.bpm,T(src.id)[1]);if(S.cur[src.strand]===src.id)delete S.cur[src.strand];
+        const nx=ORDER[src.strand].find(i=>!peek(i).learned&&!(P.list||[]).some(q=>q.id===i));if(nx&&P.step.k&&!/^back/.test(P.step.k)){P.easyNext=nx;logPlay(src.id);save();$('#pfeel').innerHTML=feelHtml();$('#pfeel').scrollIntoView({block:'nearest'});return}}
+      day().steps[P.step.k||'x'+src.id]=v;P.rated=v;logPlay(src.id);save();$('#pfeel').innerHTML=feelHtml();$('#pfeel').scrollIntoView({block:'nearest'});return}
+    P.easyNext=null;if(src&&src.id)logPlay(src.id);
+    if(src&&src.id&&(!isPage(src)||P.shuffle)&&v!=='done')rate(src.id,v,P.peak,P.ramp.on?P.base:P.bpm);else{keepTempo();const x=src&&src.id&&D(src.id);if(x&&x.learned&&x.learned!==today()&&P.step.k){x.gap=Math.min(60,(x.gap||7)*2);x.due=add(today(),x.gap)}}const d=day();if(P.step.k)d.steps[P.step.k]=v;else if(src&&src.id)d.steps['x'+src.id]=v;P.rated=v;save();$('#pfeel').innerHTML=feelHtml();$('#pfeel').scrollIntoView({block:'nearest'})},
   next(){const n=nextStep(),l=P.list;stop();keepTempo();open(n,l)},
+  easynext(){const st=P.step,l=P.list;st.id=P.easyNext;P.easyNext=null;P.rated=1;save();open(st,l)},
+  /* Mark a step as done without playing it here, and mark yesterday as done when it was played but did not log. */
+  did(v){const L=plan(),d=day(),st=L.find(x=>x.k===v);if(!st)return;if(!d.plan||d.plan.v!==2)d.plan={v:2};d.plan[mode()]=L;d.steps[v]='played';if(st.id)logPlay(st.id);save();render()},
+  yday(){const k=yday(),d=S.log[k]||(S.log[k]={secs:0,steps:{},note:''}),m=d.mode||(dow(k)===0?'studio':'daily'),was=d.plan&&d.plan[m];
+    const ids=(was?was.map(x=>x.id):['hands','kit','jazz'].map(current)).filter(i=>i&&byId[i]);d.ids=[...new Set([...(Array.isArray(d.ids)?d.ids:[]),...ids])];if(!Object.keys(d.steps).length)d.steps.said='played';d.secs=Math.max(d.secs||0,600);replan();render()},
   pin(v){S.cur[byId[v].strand]=v;replan();render()},
   know(v){const d=D(v),t=today();d.learned=add(t,-1);d.gap=7;d.due=add(t,7);if(!isPage(byId[v]))d.bpm=Math.max(d.bpm,T(v)[1]);delete d.last;replan();render()},
   unlearn(v){const d=D(v);d.learned=null;d.days={};delete d.last;if(!isPage(byId[v]))d.bpm=T(v)[0];S.cur[byId[v].strand]=v;replan();render()},

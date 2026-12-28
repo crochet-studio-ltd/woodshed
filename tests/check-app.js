@@ -19,7 +19,7 @@ async flow(b){const p=await page(b,{viewport:{width:390,height:844}});await p.cl
  await p.click('.hero [data-a=step]');console.log('step 1:',await txt(p,'#ptitle'));await p.click('#pgo');await p.clock.runFor(4000);const tm=await txt(p,'#ptime');ok(tm==='2:56','timer '+tm);
  await p.click('[data-a=feel][data-v=ok]');console.log(' ',await txt(p,'#pfeel [role=status]'));await p.click('[data-a=next]');console.log('step 2:',await txt(p,'#ptitle'));
  await p.click('[data-v=solid]');const m1=await txt(p,'#pfeel [role=status]');await p.click('[data-v=no]');console.log('  solid:',m1,'| re-rated not yet:',await txt(p,'#pfeel [role=status]'));
- await p.click('[data-a=next]');console.log('step 3:',await txt(p,'#ptitle'));await p.click('[data-a=feel]');await p.click('#pfeel [data-a=close]');const done=await txt(p,'.hero b');console.log('after:',done);ok(/All done/.test(done),'not all done');
+ await p.click('[data-a=next]');console.log('step 3:',await txt(p,'#ptitle'));await p.click('[data-a=feel]');await p.click('#pfeel [data-a=close]');const done=await txt(p,'.hero h1');console.log('after:',done);ok(/Session done/.test(done),'not all done');
  await p.fill('#note','<b>x</b> & fine');await p.reload();ok(await p.inputValue('#note')==='<b>x</b> & fine','note lost');
  for(const t of ['path','library','log']){await p.click(`nav [data-v=${t}]`);await over(p,t);await p.screenshot({path:O+'m-'+t+'.png',fullPage:true})}
  await p.fill('#gnew','Doubles at 120');await p.press('#gnew','Enter');await p.fill('#tnew','Vitamin C <i>');await p.press('#tnew','Enter');await p.fill('#focus','Technique first');
@@ -89,6 +89,27 @@ async book(b){/* Stick Control's page 5: each drill lists its exercises, shows t
  await drill(q,'h9');ok(await txt(q,'#pbpm')==='60'&&/goal 75/.test(await txt(q,'.tl')),'an older tempo was not halved: '+await txt(q,'#pbpm')+' '+await txt(q,'.tl'));await q.click('#pclose');s=await st(q);
  ok(s.bk===1&&s.drills.h9.bpm===60&&s.drills.h9.goal===75&&s.drills.h9.days['2026-12-20'].b===75&&!s.drills.h9.last&&s.drills.h13.bpm===51&&s.drills.d2.bpm===120,'older tempos '+JSON.stringify(s.drills));
  await q.reload();await drill(q,'h9');ok(await txt(q,'#pbpm')==='60','the tempo was halved twice: '+await txt(q,'#pbpm'));await q.click('#pclose')},
+async session(b){/* A step logs as done however it ends, the session says when it is done, too easy brings the next drill in, and yesterday's drills rest today. */
+ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),now=new Date(),t=iso(now),y=iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1));
+ const names=q=>q.locator('.steps h3').allTextContents(),daily=async q=>{await q.click('nav [data-v=today]');await q.click('[data-a=mode][data-v=daily]')};
+ const p=await page(b,{viewport:{width:1366,height:1024}});await p.clock.install();await p.goto(U);await daily(p);const first=await names(p);ok(first.length===3,'three steps on a short day: '+first);
+ /* Play a step and close it without answering: it still counts. */
+ await p.click('.steps li:nth-child(1) [data-a=step]');await p.click('#pgo');await p.clock.runFor(40000);await p.click('#pclose');
+ ok(await p.locator('.steps li.done').count()===1&&/Done today/.test(await txt(p,'.steps li:nth-child(1)')),'a step played and closed did not log: '+await txt(p,'.steps li:nth-child(1)'));let s=await st(p);ok(s.log[t].steps.hands==='played'&&s.log[t].ids.length===1&&s.log[t].secs>=30,'the day after one step '+JSON.stringify(s.log[t]));
+ /* A few seconds of a step is not a step. */
+ await p.click('.steps li:nth-child(2) [data-a=step]');await p.click('#pgo');await p.clock.runFor(5000);await p.click('#pclose');ok(await p.locator('.steps li.done').count()===1,'five seconds counted as a step');
+ await p.click('.steps li:nth-child(2) [data-a=did]');ok(await p.locator('.steps li.done').count()===2,'Mark as done');ok(/Carry on/.test(await txt(p,'.hero .main')),'the session does not offer to carry on');
+ /* The last step, rated: the player says so, and Today says the session is done. */
+ await p.click('.steps li:nth-child(3) [data-a=step]');await p.click('#pgo');await p.clock.runFor(3000);await p.click('#pgo');await p.click('[data-a=feel]');ok(/Step done, 3 of 3/.test(await txt(p,'.stepdone')),'the player does not say the step is done: '+await txt(p,'#pfeel'));await p.click('#pfeel [data-a=close]');
+ ok(await txt(p,'.hero h1')==='Session done'&&/3 of 3 steps/.test(await txt(p,'.hero'))&&/Logged for/.test(await txt(p,'.hero')),'Today does not say the session is done: '+await txt(p,'.hero h1'));await over(p,'session done');await p.screenshot({path:O+'session-done.png'});
+ /* Too easy: the drill is learned, and the next in its strand is offered and opens in the same step. */
+ const q=await page(b,{viewport:{width:1366,height:1024}});await q.goto(U);await daily(q);const was=(await names(q))[0];await q.click('.steps li:nth-child(1) [data-a=step]');await q.click('#pgo');await q.waitForTimeout(600);await q.click('#pgo');await q.click('[data-a=feel][data-v=easy]');
+ ok(/Marked as learned/.test(await txt(q,'.stepdone')),'too easy: '+await txt(q,'#pfeel'));await q.screenshot({path:O+'too-easy.png'});await q.click('[data-a=easynext]');const nxt=await txt(q,'#ptitle');ok(nxt&&nxt!==was,'the next drill did not open: '+nxt);await q.click('#pclose');
+ s=await st(q);const lid=Object.keys(s.drills).find(k=>s.drills[k].learned===t);ok(lid&&(await names(q))[0]===nxt&&await q.locator('.steps li.done').count()===0,'after too easy: '+JSON.stringify([lid,await names(q)]));
+ /* Yesterday's drills rest today. Saying yesterday was played, when it did not log, moves today on. */
+ const r=await page(b);await r.goto(U);await daily(r);const a=await names(r);ok(await r.locator('[data-a=yday]').count()===1,'no way to mark yesterday');await r.click('[data-a=yday]');const c=await names(r);
+ ok(c[0]!==a[0]&&c[1]!==a[1]&&await r.locator('[data-a=yday]').count()===0,'today did not move on from yesterday: '+a+' / '+c);s=await st(r);ok(s.log[y].secs>=600&&s.log[y].ids.length>=2,'yesterday '+JSON.stringify(s.log[y]));
+ await r.clock.install({time:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12)});await r.reload();await daily(r);const e=await names(r);ok(e[0]===a[0],'the day after, the first drill did not come back: '+e)},
 async help(b){/* Help opens over the player without stopping it, with the parts that fit the drill. */
  const p=await page(b,{viewport:{width:1366,height:1024}});await p.goto(U);await drill(p,'p2');await bpm(p,200);await p.click('#pgo');await p.waitForTimeout(700);await p.click('[data-a=phelp]');
  ok(await p.locator('#phelp:visible #h-player').count()===1&&await p.locator('#phelp #h-pages').count()===1&&await p.locator('#phelp #h-stick').count()===0,'help in the player, on a page drill');ok(await txt(p,'#pgo')==='Stop','opening help stopped the drill');await over(p,'help in the player');await p.screenshot({path:O+'help-player.png'});
@@ -194,7 +215,7 @@ async tracks(b){/* Your own music: files are paired by name, play at any speed, 
  await p.setViewportSize({width:390,height:844});await over(p,'track on a phone');await p.click('[data-a=kask]');await p.click('[data-a=kremove]');await p.waitForFunction(()=>document.querySelectorAll('#view .vids li').length===1);
  const left=await p.evaluate(()=>new Promise(r=>{indexedDB.open('woodshed-tracks').onsuccess=e=>{e.target.result.transaction('pcm').objectStore('pcm').getAllKeys().onsuccess=q=>r(new Set(q.target.result.map(k=>k.split('/')[0])).size)}}));ok(left===1,'removed track left audio behind');
  /* From Play with the record and back, with the time counted against the step. */
- await p.click('nav [data-v=today]');await p.click('[data-a=mode][data-v=studio]');await p.click('.steps [data-v=along]');const step=await txt(p,'#ptitle');await p.click('#play [data-a=ktrack]');ok(await txt(p,'#ptitle')==='Bass Folk Song','track did not open from the step');
+ await p.click('nav [data-v=today]');await p.click('[data-a=mode][data-v=studio]');await p.click('.steps [data-a=step][data-v=along]');const step=await txt(p,'#ptitle');await p.click('#play [data-a=ktrack]');ok(await txt(p,'#ptitle')==='Bass Folk Song','track did not open from the step');
  await p.click('#kgo');await p.waitForTimeout(2600);await p.click('#kclose');const lt=await txt(p,'#ptime');console.log('back in the step:',await txt(p,'#ptitle'),lt);ok(await txt(p,'#ptitle')===step&&/^14:5[6-9]$/.test(lt),'step not picked up again '+lt);await p.click('#pclose');
  /* The sound: full speed is the file itself, a slower one keeps the pitch. */
  const m=await p.evaluate(async()=>{const sr=48000,N=sr*4,x=new Float32Array(N);for(let i=0;i<N;i++)x[i]=.3*Math.sin(6.283185*440*i/sr);const q=Int16Array.from(x,v=>Math.round(v*32768)),R=[];

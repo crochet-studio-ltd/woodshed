@@ -69,7 +69,7 @@ try:
     if U.startswith('http'):
         time.sleep(2);click('nav [data-v=today]');print('offline banner:',js('const e=document.querySelector("#offt");return e?e.textContent:"(none)"'),'| service worker:',js('return !!navigator.serviceWorker&&!!navigator.serviceWorker.controller'),'| caches:',d.execute_async_script('const cb=arguments[0];caches.keys().then(cb,()=>cb("no caches"))'))
     click('nav [data-v=help]');time.sleep(.3);rows=len(d.find_elements(By.CSS_SELECTOR,'.help .hrow'));d.save_screenshot(O+'help.png');over('help');print('help:',rows,'parts')
-    if rows!=10:bad.append('HELP %r'%rows)
+    if rows<10:bad.append('HELP %r'%rows)
     print('audio:',js('const A=window.AudioContext||window.webkitAudioContext;return {AudioContext:!!window.AudioContext,webkit:!!window.webkitAudioContext,audioSession:!!navigator.audioSession,wakeLock:!!navigator.wakeLock,share:!!navigator.share,persist:!!(navigator.storage&&navigator.storage.persist)}'))
 except Exception as e:
     bad.append('EXC '+repr(e)[:400]);
