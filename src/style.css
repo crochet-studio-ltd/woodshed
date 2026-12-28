@@ -68,7 +68,7 @@ nav{position:fixed;inset:auto 0 0;display:flex;gap:0;justify-content:center;back
 nav button{flex:1;max-width:190px;min-height:58px;border:0;border-top:2px solid transparent;margin-top:-1px;padding:8px 2px;font-size:11.5px;font-weight:400;letter-spacing:.2em;color:var(--mute)}
 nav button:active{background:none}
 nav button[aria-pressed=true]{background:none;border-color:var(--text);color:var(--text)}
-@media(max-width:480px){nav{padding-left:4px;padding-right:4px}nav button{font-size:10.5px;letter-spacing:.12em}}
+@media(max-width:480px){nav{padding-left:4px;padding-right:4px}nav button{font-size:10px;letter-spacing:.07em}}
 
 /* today */
 .steps li{display:grid;grid-template-columns:60px 1fr auto;gap:4px 16px;align-items:center;padding:16px 0;border-top:1px solid var(--line)}
@@ -122,8 +122,8 @@ h3+.vids{margin:6px 0 16px}
 .tempo{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 8px}
 .tempo .big{padding:0 18px;text-align:center}
 .tempo .big small{display:block;margin-top:8px;font-size:10px;line-height:1.4;letter-spacing:.2em;white-space:nowrap;color:var(--mute)}
-#pbpm{display:block;width:3ch;margin:0 auto;font-size:92px;line-height:.9;font-weight:200;letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums}
-@media(max-width:480px){.tempo{gap:6px}.tempo .big{padding:0 8px}.tempo .big small{letter-spacing:.12em}#pbpm{font-size:72px}}
+#pbpm,#kpct{display:block;width:3ch;margin:0 auto;font-size:92px;line-height:.9;font-weight:200;letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:480px){.tempo{gap:6px}.tempo .big{padding:0 8px}.tempo .big small{letter-spacing:.12em}#pbpm,#kpct{font-size:72px}}
 .tempo button{width:52px;min-height:52px;padding:0;font:400 14px var(--mono);font-variant-numeric:tabular-nums}
 .stage input[type=range]{margin:0 0 8px}
 .go{width:100%;min-height:62px;font-size:19px;letter-spacing:.01em}
@@ -131,6 +131,8 @@ h3+.vids{margin:6px 0 16px}
 .tl{margin:14px 0 0;font-size:14px}
 .side{padding:24px 20px 40px;max-width:640px;margin:0 auto}
 @media(min-width:900px){#play{overflow:hidden}#play .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%}.stage,.side{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.stage{padding:calc(22px + env(safe-area-inset-top,0px)) 44px 30px;border-right:1px solid var(--line)}.side{padding:calc(34px + env(safe-area-inset-top,0px)) 44px 60px;margin:0;max-width:none}}
+
+.ktitle{margin:clamp(24px,9vh,110px) 0 14px}.ktitle h2{font-size:clamp(32px,4vw,46px);margin:8px 0 0;overflow-wrap:anywhere}.rampset .opts .time{font-size:17px;min-width:76px}button:disabled{opacity:.45}
 
 /* the tab: a ruled grid, one row for each voice. The column being played turns over. */
 .grid{display:grid;gap:2px;margin:0 0 16px;align-items:center;font-size:12.5px;--c:var(--text)}
