@@ -20,7 +20,7 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 | `src/style.css`, `src/shell.html`, `src/sw.js` | Look, page shell and the offline service worker. |
 | `src/samples.json` | The recorded drum, bass and click sounds, made by `src/make_samples.py` and `src/make_clicks.py`. |
 | `src/fonts/` | The three typefaces, cut down to the characters and weights the app uses. |
-| `src/art/` | The grain and star tiles behind every page (`make.py` draws them) and the icon (`icons.js` renders `icon.svg` into `docs/`). |
+| `src/art/` | The icon (`icons.js` renders `icon.svg` into `docs/`). |
 | `tests/` | Checks for the plan, the app and the sound, and `serve.js`, a small local server for the checks that need a web address. |
 
 ## Change it
@@ -39,6 +39,7 @@ The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. 
 ## Credits
 
 - Drum sounds, and the clave and cowbell clicks: Virtuosity Drums by Versilian Studios. Woodblock click: the Versilian Community Sample Library. Bass: Meatbass by Karoryfer. All are public domain (CC0).
-- Type: Fraunces for titles and big numbers (The Fraunces Project Authors), Jost for text (The Jost Project Authors) and DSEG7 Classic for the tempo and timer digits (keshikan). All three are under the SIL Open Font License 1.1; the licences are in `src/fonts/`. The Fraunces and Jost files are subsets made with fontTools, with Fraunces fixed at its softest, most swashy italic. The DSEG file is unchanged.
+- Type: Geist for everything and Geist Mono for labels, counts and stickings (The Geist Project Authors), under the SIL Open Font License 1.1; the licence is in `src/fonts/`. Both files are subsets made with fontTools and keep their weight axis.
+- Look: black, white and greys with one cold tone for what is sounding now; hairlines, square corners, no gradients. The tokens are at the top of `src/style.css`. A device set to light gets the paper version.
 - The jazz strand follows the method of The Power of Practice by Andy Sturges, and the hands strand works through page 5 of Stick Control by George Lawrence Stone. The app is a practice tool for someone who owns both books, made to sit beside them. The 24 stickings of Stick Control's page 5 are laid out in it (`SC5` in `src/plan.js`), so each exercise can be shown under the count. No scans and none of either book's text are included.
 - The lessons linked from the app are by Rick Dior and Keith Carlock, on YouTube.

@@ -202,18 +202,16 @@ const BAND={
 let P=null, timer, raf, queue=[], lock, noLock=false;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KIT_AT={R:'R',L:'R',A:'A',C:'H',H:'H',S:'S',X:'S',Z:'S',B:'S',W:'S',T:'T',F:'F',K:'K'};
-/* The kit as a small solar system: drums and cymbals on three orbits round your stool, each in the colour its line has in the tab. */
-const BODY={R:['#fff3b8','#ffc531','#c9791a'],A:['#fffbe0','#ffe08a','#d9a23a'],H:['#e2fffb','#3fe0cf','#0e8f86'],S:['#ffffff','#fdf1d8','#b9a8c9'],T:['#ebe3ff','#a98bff','#5433c4'],F:['#ffe6cf','#ff8a3d','#b8430f'],K:['#ffd9e8','#ff4f97','#a81658']};
-function kit(u='k'){
-  const halo=(id,x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r*1.24}" fill="url(#${u}h${id})"/>`, fl=(id,x,y,r)=>`<circle class="fl" data-k="${id}" cx="${x}" cy="${y}" r="${r*1.4}" fill="url(#${u}f${id})"/>`;
-  const cym=(id,x,y,r,l)=>`<g>${halo(id,x,y,r)}<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${u}g${id})"/>${[.82,.64,.46].map(k=>`<circle cx="${x}" cy="${y}" r="${r*k}" fill="none" stroke="${BODY[id][2]}" stroke-opacity=".5"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r*.24}" fill="${BODY[id][0]}" stroke="${BODY[id][2]}" stroke-opacity=".6"/><circle cx="${x}" cy="${y}" r="2.3" fill="#0b0719"/>${fl(id,x,y,r)}<text x="${x}" y="${y+r+15}">${l}</text></g>`;
-  const drum=(id,x,y,r,l)=>`<g>${halo(id,x,y,r)}<circle cx="${x}" cy="${y}" r="${r}" fill="#0b0719" stroke="${BODY[id][1]}" stroke-width="1.5"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${x}" cy="${y-r}" r="2.4" fill="#fdf1d8" transform="rotate(${i*60+30} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="${r-5}" fill="url(#${u}g${id})"/>${fl(id,x,y,r)}<text class="in" x="${x}" y="${y+4}">${l}</text></g>`;
-  return `<svg class="kit" viewBox="0 -14 440 294" role="img" aria-label="Drum kit seen from above, from the player's side"><defs>${Object.entries(BODY).map(([k,[a,b,c]])=>`<radialGradient id="${u}g${k}" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient><radialGradient id="${u}h${k}"><stop offset=".72" stop-color="${b}" stop-opacity=".34"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><radialGradient id="${u}f${k}"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${a}" stop-opacity=".9"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`).join('')}<radialGradient id="${u}sun"><stop offset="0" stop-color="#fff3b8"/><stop offset=".56" stop-color="#ffd45a"/><stop offset=".62" stop-color="#ffc531" stop-opacity=".9"/><stop offset=".68" stop-color="#ff7a1f" stop-opacity=".5"/><stop offset="1" stop-color="#ff4f97" stop-opacity="0"/></radialGradient></defs>
-<circle cx="220" cy="338" r="124" fill="url(#${u}sun)"/>${[152,226,292].map((r,i)=>`<circle cx="220" cy="338" r="${r}" fill="none" stroke="#ffc531" stroke-opacity="${[.38,.3,.22][i]}"${i===1?' stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.6"':''}/>`).join('')}<circle class="rip" cx="220" cy="338" r="76" fill="none" stroke="#fdf1d8" stroke-width="1.5" opacity="0"/>${[[24,30,6],[296,2,4],[424,176,5],[132,152,4],[14,118,3.5],[404,246,4],[246,150,3]].map(([x,y,s],i)=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="${['#fdf1d8','#ffc531','#fdf1d8','#3fe0cf'][i%4]}" opacity=".85"/>`).join('')}
+/* The kit from above, as a line drawing: a ring for each drum and cymbal, named in small capitals. One fills for an instant when it sounds. */
+function kit(){
+  const fl=(id,x,y,r)=>`<circle class="fl" data-k="${id}" cx="${x}" cy="${y}" r="${r}"/>`;
+  const cym=(id,x,y,r,l)=>`<g><circle cx="${x}" cy="${y}" r="${r}"/><circle class="in2" cx="${x}" cy="${y}" r="${(r*.28).toFixed(1)}"/><circle class="dot" cx="${x}" cy="${y}" r="1.5"/>${fl(id,x,y,r)}<text x="${x}" y="${y+r+14}">${l}</text></g>`;
+  const drum=(id,x,y,r,l)=>`<g><circle cx="${x}" cy="${y}" r="${r}"/><circle class="in2" cx="${x}" cy="${y}" r="${r-4}"/><text class="in" x="${x}" y="${y+3}">${l}</text>${fl(id,x,y,r)}</g>`;
+  return `<svg class="kit" viewBox="0 -14 440 294" role="img" aria-label="Drum kit seen from above, from the player's side"><circle class="rip" cx="220" cy="338" r="76" style="opacity:0"/>
 ${drum('K',230,46,48,'Kick')}${cym('A',97,73,38,'Crash')}${drum('T',193,114,32,'Tom')}${cym('H',55,184,34,'Hi-hat')}${drum('S',161,198,42,'Snare')}${drum('F',296,206,46,'Floor tom')}${cym('R',362,83,56,'Ride')}</svg>`;
 }
-/* The mark: a ringed sun. */
-const BRAND=`<div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="wsmark" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#ffc531"/><stop offset="1" stop-color="#ff7a1f"/></radialGradient></defs><g transform="rotate(-20 32 32)"><ellipse cx="32" cy="32" rx="29" ry="8.5" fill="none" stroke="#fdf1d8" stroke-width="2.6"/><circle cx="32" cy="32" r="16.5" fill="url(#wsmark)"/><path d="M3 32A29 8.5 0 0 0 61 32" fill="none" stroke="#fdf1d8" stroke-width="2.6"/></g></svg>Woodshed</div>`;
+/* The mark: two rings a step apart, one pattern against itself. */
+const BRAND=`<div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="9" cy="12" r="7.6"/><circle cx="15" cy="12" r="7.6"/></g></svg>Woodshed</div>`;
 
 const counts=d=>{const n=(d.beats||4),o=[];for(let b=1;b<=n;b++)o.push(...(d.sub===4?[b,'e','&amp;','a']:d.sub===2?[b,'&amp;']:d.sub===3?[b,'·','a']:[b]));return typeof d.count==='string'?[...d.count]:o};
 function grid(d){
@@ -291,7 +289,7 @@ function drawPlayer(){
   <p>${esc(src?src.how:step.click?'Pick a tempo or tap one in. Everything below works here too: drop-outs, a gradual build, any number of beats.':f.how)}</p>
   ${d&&vs.length?`<div class="row" style="margin-bottom:16px"><button class="main" data-a="demo" id="pdemo">Listen first</button><small>Hear it with everything on before you play.</small></div>`:''}
   ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}${P.ex?exChooser():''}
-  ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Each line matches the colour of its drum or cymbal on the kit. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
+  ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
   ${step.click?'':`<p><b>Watch for:</b> ${esc(src?src.watch:f.watch)}</p>`}
   ${src&&src.track?`<p><b>Hear it:</b> ${esc(src.track)}, ${esc(src.on)}. ${esc(src.listen)}</p>`:''}
   ${vids.length?`<h3>Watch at home</h3><ul class="vids">${vids.map(vidRow).join('')}</ul>`:''}
