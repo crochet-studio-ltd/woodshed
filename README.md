@@ -1,6 +1,6 @@
-# Woodshed
+# Takt
 
-A drum practice companion that works without the internet: ten minutes a day, a longer session once a week, and a path through hands, the kit and jazz.
+A drum practice companion (the repository keeps its first name, Woodshed) that works without the internet: ten minutes a day, a longer session once a week, and a path through hands, the kit and jazz.
 
 ## Use it
 
