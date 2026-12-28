@@ -89,6 +89,13 @@ async book(b){/* Stick Control's page 5: each drill lists its exercises, shows t
  await drill(q,'h9');ok(await txt(q,'#pbpm')==='60'&&/goal 75/.test(await txt(q,'.tl')),'an older tempo was not halved: '+await txt(q,'#pbpm')+' '+await txt(q,'.tl'));await q.click('#pclose');s=await st(q);
  ok(s.bk===1&&s.drills.h9.bpm===60&&s.drills.h9.goal===75&&s.drills.h9.days['2026-12-20'].b===75&&!s.drills.h9.last&&s.drills.h13.bpm===51&&s.drills.d2.bpm===120,'older tempos '+JSON.stringify(s.drills));
  await q.reload();await drill(q,'h9');ok(await txt(q,'#pbpm')==='60','the tempo was halved twice: '+await txt(q,'#pbpm'));await q.click('#pclose')},
+async help(b){/* Help opens over the player without stopping it, with the parts that fit the drill. */
+ const p=await page(b,{viewport:{width:1366,height:1024}});await p.goto(U);await drill(p,'p2');await bpm(p,200);await p.click('#pgo');await p.waitForTimeout(700);await p.click('[data-a=phelp]');
+ ok(await p.locator('#phelp:visible #h-player').count()===1&&await p.locator('#phelp #h-pages').count()===1&&await p.locator('#phelp #h-stick').count()===0,'help in the player, on a page drill');ok(await txt(p,'#pgo')==='Stop','opening help stopped the drill');await over(p,'help in the player');await p.screenshot({path:O+'help-player.png'});
+ await p.click('#phelp [data-a=phelp]');ok(await p.locator('#phelp:visible').count()===0,'help did not close');await p.click('[data-a=phelp]');await p.click('#pgo');await p.click('#pclose');ok(await p.locator('#phelp:visible').count()===0,'help stayed up after the player closed');
+ await drill(p,'h9');await p.click('[data-a=phelp]');ok(await p.locator('#phelp #h-stick').count()===1&&await p.locator('#phelp #h-pages').count()===0,'help in the player, on a Stick Control drill');await p.click('#pclose');
+ for(const v of ['path','library','log']){await p.click(`nav [data-v=${v}]`);await p.click('.brand [data-a=help]');ok(await p.evaluate(v=>{const r=document.querySelector('#h-'+v).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight-60},v),'help from '+v)}
+ await p.screenshot({path:O+'help.png'});const ph=await page(b,{viewport:{width:390,height:844}});await ph.goto(U);await ph.click('nav [data-v=help]');await over(ph,'help on a phone');await ph.screenshot({path:O+'help-phone.png'})},
 async click(b){/* The click plays note values, has a sound and an accent that are chosen apart, stops at once, and every part of the mix has its own volume. */
  const p=await page(b);
  await p.addInitScript(()=>{window.__k=[];window.__off=0;const bufs=[],id=x=>{let i=bufs.indexOf(x);if(i<0)i=bufs.push(x)-1;return String.fromCharCode(97+i)};
@@ -176,29 +183,10 @@ async pwa(b){/* Served from a sub-folder, as on GitHub Pages. */
  let files=f=>fs.readFileSync(A+f);const s=http.createServer((r,w)=>{const u=r.url.split('?')[0];if(!u.startsWith('/woodshed/')){w.writeHead(404);return w.end()}const f=u==='/woodshed/'?'index.html':u.slice(10);if(!fs.existsSync(A+f)){w.writeHead(404);return w.end()}w.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.mp4':'video/mp4','.webmanifest':'application/manifest+json'}[path.extname(f)],'cache-control':'max-age=600'});w.end(files(f))});await new Promise(z=>s.listen(8123,z));const H='http://localhost:8123/woodshed/';
  const c=await b.newContext({userAgent:'Mozilla/5.0 (iPad; CPU OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1',viewport:{width:1024,height:1366}}),r=await c.newPage();r.on('pageerror',e=>errs.push(e.message));await r.goto(H);console.log('on an iPad in Safari:',(await txt(r,'.warn:not([hidden])')).slice(0,70));await r.screenshot({path:O+'install.png'});
  const c2=await b.newContext(),d=await c2.newPage();d.on('pageerror',e=>errs.push(e.message));await d.goto(H);await d.waitForSelector('[data-a=okoff]');console.log(await txt(d,'#offt'));
- /* The tour: offered on Today until it has been opened, then found in the Library with a button for each chapter. */
- ok(await d.locator('[data-a=tour]').count()===1,'no tour line on a first visit');await d.click('[data-a=tour]');const chaps=await d.locator('#tour .chapters button').allTextContents();console.log('tour:',chaps.length,'chapters |',await d.getAttribute('#tourv','src'),'| picture saved for offline:',await d.evaluate(()=>caches.match('tour.jpg').then(r=>!!r)));
- ok(chaps.length===9&&await d.getAttribute('#tourv','src')==='tour.mp4','tour section');ok(await d.evaluate(()=>caches.match('tour.jpg').then(r=>!!r)),'tour picture not saved');ok((await st(d)).set.tour===1,'tour line not put away');
- /* The film itself has to outlive a redraw of the Library, or marking a lesson as seen would stop it. */
- ok(await d.evaluate(()=>{document.querySelector('#tourv').kept=1;render();return document.querySelector('#tourv').kept===1}),'the film was replaced when the Library redrew');
- ok(await d.evaluate(()=>document.querySelector('#tournote').hidden),'the no-internet line shows before anything has failed');
- /* Press play. Either the film plays (the button goes, the browser's controls arrive), or it cannot be loaded or decoded here
-    (the picture and its button come back, with a line saying it needs internet). Both ends are right; anything in between is not. */
- ok(await d.evaluate(()=>!document.querySelector('#tourv').controls),'the film shows controls before it is played');await d.click('#tour .playbig');
- const end=await d.waitForFunction(()=>{const v=document.querySelector('#tourv'),f=v.parentNode,n=document.querySelector('#tournote');
-   if(f.classList.contains('on')&&v.controls&&n.hidden&&!v.paused)return 'plays';if(!n.hidden&&!v.controls&&!f.classList.contains('on')&&!f.classList.contains('wait'))return 'says it needs internet';return false},null,{timeout:15000}).then(h=>h.jsonValue()).catch(()=>'neither');
- console.log('tour, after pressing play here:',end);ok(end!=='neither','pressing play on the tour neither played it nor said why not');
- if(end==='plays'){/* It asks for the full screen. There the whole picture must show: no cropped middle, no frame round it. */
-   await d.waitForTimeout(500);const full=await d.evaluate(()=>{const v=document.querySelector('#tourv'),c=getComputedStyle(v);return document.fullscreenElement===v?c.objectFit+' '+c.borderTopWidth+' '+c.borderTopLeftRadius:'not full screen'});
-   console.log('tour in full screen:',full);ok(full==='not full screen'||full==='contain 0px 0px','the film is cropped or framed in full screen: '+full);
-   await d.evaluate(()=>{document.querySelector('#tourv').pause();return document.fullscreenElement?document.exitFullscreen():0})}
- else{await d.waitForTimeout(900);ok(await d.evaluate(()=>!document.fullscreenElement),'the tour could not load and the page was left in full screen')}
- await d.click('nav [data-v=today]');ok(await d.locator('[data-a=tour]').count()===0,'tour line still showing');
+ /* Help: a tab of its own, reached from the top of each page, and all of it is in the saved copy. */
+ await d.click('.brand [data-a=help]');ok(await d.getAttribute('nav [aria-pressed=true]','data-v')==='help'&&await d.locator('.help .hrow').count()===10&&await d.locator('#h-today').count()===1,'help did not open from Today');
+ await d.click('.hnav [data-v=stick]');ok(await d.evaluate(()=>{const r=document.querySelector('#h-stick').getBoundingClientRect();return r.top>=0&&r.top<200}),'help did not go to the part asked for');await d.click('nav [data-v=today]');
  await new Promise(z=>{s.close(z);s.closeAllConnections()});await d.reload();await d.click('nav [data-v=path]');await openAll(d);await d.click('[data-a=drill][data-v=y1]');await d.click('#pgo');await d.waitForTimeout(800);ok(await txt(d,'#pgo')==='Stop','did not play with the server gone');await d.click('#pclose');
- /* With the server gone the tour cannot load. It should say so, put its play button back and not sit in full screen. */
- await d.click('nav [data-v=library]');await d.click('#tour .playbig');
- const gone=await d.waitForFunction(()=>{const v=document.querySelector('#tourv');return !document.querySelector('#tournote').hidden&&!v.controls&&v.parentNode.className==='film'},null,{timeout:15000}).then(()=>true).catch(()=>false);
- await d.waitForTimeout(900);console.log('tour with the server gone: says it needs internet',gone);ok(gone,'with no server the tour did not say it needs internet');ok(await d.evaluate(()=>!document.fullscreenElement),'with no server the tour left the page in full screen');
  /* A new version is published: the open app picks it up by itself. */
  const html=fs.readFileSync(A+'index.html','utf8').replace(/const BUILD="[^"]*"/,'const BUILD="9.9, test"'),sw=fs.readFileSync(A+'sw.js','utf8').replace(/woodshed-\w+/,'woodshed-newer');files=f=>f==='index.html'?html:f==='sw.js'?sw:fs.readFileSync(A+f);
  const s2=http.createServer(s.listeners('request')[0]);await new Promise(z=>s2.listen(8123,z));await d.click('nav [data-v=log]');const v1=(await txt(d,'body')).match(/version ([^.]*\.\d)/)[1];

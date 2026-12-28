@@ -14,7 +14,6 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 | Folder | What it holds |
 | --- | --- |
 | `docs/` | The built app. GitHub Pages serves this folder. |
-| `docs/tour.mp4`, `docs/tour.jpg` | The ten-minute video tour that the Library links to, and the still shown before it plays. They are filmed from the app itself and are not made by `build.py`. Chapter start times live in `TOUR` in `src/app.js`. |
 | `src/plan.js` | The syllabus: every drill, tempo, record and lesson link. |
 | `src/app.js` | The app: the daily plan, the player, the sound, progress. |
 | `src/style.css`, `src/shell.html`, `src/sw.js` | Look, page shell and the offline service worker. |
@@ -27,7 +26,7 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 
 1. Edit `src/plan.js` for drills, tempos, records and lessons, or `src/app.js` and `src/style.css` for behaviour and look.
 2. Build: `python3 src/build.py`
-3. Check: `node tests/check-plan.js && node tests/check-app.js && node tests/check-sound.js` (the last two need Playwright with Chromium). `tests/check-webkit.py` repeats the main journey in WebKit, the engine family Safari uses. To have it check the offline copy and the tour as well, start `node tests/serve.js` and give it that address.
+3. Check: `node tests/check-plan.js && node tests/check-app.js && node tests/check-sound.js` (the last two need Playwright with Chromium). `tests/check-webkit.py` repeats the main journey in WebKit, the engine family Safari uses. To have it check the offline copy as well, start `node tests/serve.js` and give it that address.
 4. Commit and push. Installed copies pick up the new version the next time they open online.
 
 Saved progress lives under the key `woodshed.v1`. Keep that key and the drill ids stable, or progress is lost.

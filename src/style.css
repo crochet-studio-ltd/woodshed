@@ -59,7 +59,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bor
 .hero.rings{padding-bottom:clamp(40px,7vw,84px)}
 .hero.rings::before{content:"";position:absolute;inset:0 0 0 52%;opacity:.9;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 9px),repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 9.5px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 30%);mask-image:linear-gradient(90deg,transparent,#000 30%);pointer-events:none}
 @media(max-width:700px){.hero.rings::before{inset:auto 0 0 0;height:22px;-webkit-mask-image:none;mask-image:none}}
-.brand{display:flex;align-items:center;gap:10px;margin:0 0 clamp(28px,5vw,56px);font-size:11.5px;line-height:1;font-weight:500;letter-spacing:.3em;color:var(--text)}.brand svg{width:18px;height:18px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;margin:0 0 clamp(28px,5vw,56px);font-size:11.5px;line-height:1;font-weight:500;letter-spacing:.3em;color:var(--text)}.brand svg{width:18px;height:18px;flex:none}.brand .how{margin-left:auto;font:inherit;font-weight:400;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);text-decoration:none;border-bottom:1px solid var(--line);padding:6px 0;min-height:0}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 24px;margin-top:22px}@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr);max-width:820px}}
 .stats .big{display:block;font-size:60px;font-variant-numeric:tabular-nums}
 
@@ -91,20 +91,17 @@ summary::before{content:"+";flex:none;width:18px;font:300 22px/1 var(--mono);col
 .vids li,.recs li{padding:12px 0;border-top:1px solid var(--line)}
 .vid{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.vid small{display:block}
 h3+.vids{margin:6px 0 16px}
-/* The frame belongs to the wrapper, not the video: in full screen the video must be the bare film, whole and uncropped. */
-#tour .film{position:relative;border:1px solid var(--line);background:#000;overflow:hidden;isolation:isolate}#tour video{display:block;width:100%;aspect-ratio:16/9}
-/* The whole picture is the play button, with a round one drawn over it. */
-.playbig{position:absolute;inset:0;width:100%;min-height:0;padding:0;border:0;background:none;color:#0c0d0e}.playbig:active{background:none}.playbig:focus-visible{outline-offset:-5px}
-.playbig span{position:absolute;left:76%;top:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#ecebe7;display:grid;place-items:center;transition:transform .12s}
-.playbig svg{width:40%;height:40%;margin-left:7%}.playbig:active span{transform:translate(-50%,-50%) scale(.94)}
-.film.wait .playbig{pointer-events:none}.film.wait .playbig span{animation:waiting .7s ease-in-out infinite alternate}@keyframes waiting{to{opacity:.4}}
-.film.on .playbig{display:none}
-/* The tour: words, then the film, then a button for each chapter. On a wide screen the film sits to the right of both. */
-#tour .tg{display:grid;gap:20px}#tour .tt p{margin:0}#tournote{margin:12px 0 0}.chapters{align-self:start}.chapters button{min-height:42px;padding:5px 14px;font-size:15px}
-@media(min-width:760px){#tour .tg{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:18px 56px}#tour .tt{grid-area:1/1}#tour .tv{grid-area:1/2/3/3}#tour .chapters{grid-area:2/1}}
 .mile{display:grid;grid-template-columns:1fr 90px 54px;gap:10px;align-items:center;padding:4px 0}.mile .bar{margin:0}.mile small{text-wrap:balance}
 .marks{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0}.marks label{display:grid;gap:4px}
 .takes .drill button{margin-top:8px}
+
+/* help: a name on the left, a few lines on the right, a rule between parts */
+.hnav{margin-top:22px}.hnav button{min-height:42px;padding:5px 14px;font-size:15px}
+.help{padding-top:0}
+.hrow{display:grid;gap:10px;padding:26px 0;border-top:1px solid var(--line)}.help .hrow:first-child{border-top:0}.hrow h2{margin:0;font-size:25px}.hrow p{color:var(--text)}.hrow p:last-child{margin:0}.hrow b{font-weight:600}
+@media(min-width:760px){.hrow{grid-template-columns:1fr 2fr;gap:40px}}
+#phelp{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:12;overflow:auto;overscroll-behavior:contain;padding:calc(22px + env(safe-area-inset-top,0px)) 28px 40px}
+#phelp .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}#phelp .eyebrow{margin:0}#phelp .hrow{grid-template-columns:1fr;gap:10px;padding:22px 0}
 
 /* the player: the kit and the tempo on one side, the page of the drill on the other */
 #play{position:fixed;inset:0;background:var(--bg);z-index:10;overflow:auto;overscroll-behavior:contain}

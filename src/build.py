@@ -9,7 +9,7 @@ fonts=''.join("@font-face{font-family:'%s';font-style:normal;font-weight:100 900
   for f,n in [('Geist','geist.woff2'),('Geist Mono','geist-mono.woff2')])
 css=rd('style.css')
 h=rd('shell.html')
-ver='4.0, '+datetime.date.today().strftime('%-d %B %Y')
+ver='4.1, '+datetime.date.today().strftime('%-d %B %Y')
 for k,v in {'FONTS':fonts,'CSS':css,'PLAN':'const BUILD='+json.dumps(ver)+', SAMPLES='+rd('samples.json')+';\n'+rd('plan.js'),'APP':rd('app.js')}.items(): h=h.replace('/*%s*/'%k,v)
 (out/'index.html').write_text(h)
 (out/'sw.js').write_text(rd('sw.js').replace('VERSION',hashlib.sha256(h.encode()).hexdigest()[:10]))
