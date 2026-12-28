@@ -16,6 +16,8 @@ Progress is saved on the device, in the browser. Use Progress, Keep a copy to ba
 | `docs/` | The built app. GitHub Pages serves this folder. |
 | `src/plan.js` | The syllabus: every drill, tempo, record and lesson link. |
 | `src/app.js` | The app: the daily plan, the player, the sound, progress. |
+| `src/tracks.js` | The Tracks page and its player: adding music, pairing drums with the rest, speed, loop, levels. `build.py` puts it inside `src/app.js`. |
+| `src/stretch.js`, `src/stretch-engine.js` | The sound of a track, run off the main thread, and the time-stretching engine it uses. |
 | `src/style.css`, `src/shell.html`, `src/sw.js` | Look, page shell and the offline service worker. |
 | `src/samples.json` | The recorded drum, bass and click sounds, made by `src/make_samples.py` and `src/make_clicks.py`. |
 | `src/fonts/` | The three typefaces, cut down to the characters and weights the app uses. |
@@ -35,7 +37,13 @@ Saved progress lives under the key `woodshed.v1`. Keep that key and the drill id
 
 The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. The beat, the notes between beats and the accent on beat 1 each have their own voice, and the sound and the accent are chosen apart. The choice is remembered separately for straight drills, drills counted in three, the metronome and each free step. The click, the guide drums, and the bass and keys each have a volume slider.
 
+## Your own tracks
+
+The Tracks page plays music from the device at 40 to 130 per cent speed with the pitch left alone. At 100 the record is played untouched. Two files with the same name apart from a word at one end, such as `So What (drums).m4a` and `So What (music).m4a`, become one track with two volumes; bass, vocals and other parts are mixed into the music. Audio is kept in the browser's IndexedDB (`woodshed-tracks`) as 16-bit sound in ten-second pieces. It never leaves the device and is not in the saved copy of progress. No music belongs in this repository.
+
 ## Credits
+
+- Time stretching: Signalsmith Stretch by Geraint Luff / Signalsmith Audio, under the MIT License (in `src/stretch-engine.js`).
 
 - Drum sounds, and the clave and cowbell clicks: Virtuosity Drums by Versilian Studios. Woodblock click: the Versilian Community Sample Library. Bass: Meatbass by Karoryfer. All are public domain (CC0).
 - Type: Geist for everything and Geist Mono for labels, counts and stickings (The Geist Project Authors), under the SIL Open Font License 1.1; the licence is in `src/fonts/`. Both files are subsets made with fontTools and keep their weight axis.

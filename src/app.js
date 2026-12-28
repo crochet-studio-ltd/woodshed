@@ -291,6 +291,7 @@ function drawPlayer(){
   ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}${P.ex?exChooser():''}
   ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
   ${step.click?'':`<p><b>Watch for:</b> ${esc(src?src.watch:f.watch)}</p>`}
+  ${step.free==='along'?`<h3>Your tracks</h3>${TRACKS.length?`<ul class="vids">${trackRows()}</ul>`:'<p>Add your own music under Tracks, and it will be here to play with at any speed.</p>'}`:''}
   ${src&&src.track?`<p><b>Hear it:</b> ${esc(src.track)}, ${esc(src.on)}. ${esc(src.listen)}</p>`:''}
   ${vids.length?`<h3>Watch at home</h3><ul class="vids">${vids.map(vidRow).join('')}</ul>`:''}
   ${pg?`<fieldset><legend>Ride cymbal</legend><div class="opts">${Object.entries(RIDES).map(([k,v])=>opt('ride',k,S.set.ride,v[0])).join('')}</div></fieldset>${P.voice==='S'?`<fieldset><legend>Kick</legend><div class="opts">${opt('feather',0,S.set.feather?1:0,'Leave it out')}${opt('feather',1,S.set.feather?1:0,'Feather every beat')}</div></fieldset>`:''}`:''}
@@ -423,7 +424,7 @@ const setBpm=n=>{const o=P.bpm,R=P.ramp;P.bpm=Math.max(20,Math.min(300,Math.roun
 let tab='today';
 const web=location.protocol.startsWith('http'), app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true, ios=/iPad|iPhone/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent);
 let offline=false, fresher=false;const offText=()=>offline?'Ready to use with no internet.':'Saving a copy for offline use. Stay online for a moment.';
-const TABS=[['today','Today'],['path','Path'],['library','Library'],['log','Progress'],['help','Help']];
+const TABS=[['today','Today'],['path','Path'],['tracks','Tracks'],['library','Library'],['log','Progress'],['help','Help']];
 const mins=k=>S.log[k]?Math.round(S.log[k].secs/60):0, did=k=>S.log[k]&&(S.log[k].secs>=60||Object.keys(S.log[k].steps).length>0);
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nextVideo=L=>{for(const s of L){const v=(s.id?byId[s.id].video:s.free&&FREE[s.free].video)||[];const k=v.find(x=>!S.seen[x]);if(k)return k}return null};
@@ -436,6 +437,7 @@ const HELP=[
 ['pages','The Power of Practice',['The jazz strand follows the book. Its seven chunks are the app\'s cells 1 to 7, with the same numbers, played against the ride and the hi-hat on 2 and 4.','Each page drill is one page of the book: tap a bar to work on it, and the four beats show which cell falls where. Stay on one bar, slowly, until it stops sounding like an exercise.','When a bar sings, press <b>It sings. Tick and date it</b>. A page is complete when every bar is ticked. <b>Dial a bar</b>, on Path, builds any bar from four cells.']],
 ['stick','Stick Control',['The hands strand works through page 5, a few exercises at a sitting. The drill lists them with their stickings. Tap one to start from it.','The exercise you are on is laid out beat by beat and again under the count. After twenty repeats a high ping sounds and the next exercise comes up. The drill reopens where you left it.','<b>Stick Control on the kit</b> takes the same page round the drums: right hand on the floor tom, left on the snare, kick on 1 and 3.']],
 ['path','Path',['Path is the whole plan: three strands, Hands, Round the kit and Jazz, each a run of drills in order. You work on one drill from each strand at a time.','<b>I have this already</b> skips a drill. <b>Work on this now</b> moves one to the front. The bar under a drill shows your tempo against its goal.','<b>Open the metronome</b> is a plain click with nothing else.']],
+['tracks','Tracks',['Play along to your own music at any speed, from 40 to 130 per cent, with the pitch left alone. Press <b>Add music</b> and pick an MP3, M4A or WAV on this device. It stays on this device and plays with no internet.','To take the drummer out, a track has to come as two files, named alike: So What (drums) and So What (music). Pick both at once and they become one track, with <b>Everything</b>, <b>No drums</b> and <b>Drums only</b>, and a volume for each.','<b>Loop a section</b> repeats a few bars. Press <b>Start here</b> and <b>End here</b> as it plays, then nudge either end by a tenth of a second until it turns round cleanly.','<b>Tap its tempo</b> shows the speed in beats a minute as well. <b>Five seconds to get ready</b> gives you time to pick up your sticks.']],
 ['library','Library',['Lessons to watch at home, from Rick Dior and Keith Carlock. They need internet, so they are for home and not for the studio. Mark each as seen when you have watched it.','Then the records the app points you to, with what to listen for, and the two books on the stand.']],
 ['log','Progress',['Four measures: days played against your weekly target, the tempo of each drill against its goal, drills learned, and bars ticked.','Below them are your focus for now, your own goals, tunes to play one day, and the monthly take, a recording you mark for time, touch, flow and how relaxed it felt.','<b>Keep a copy</b> saves all your progress to a file, and loads one back. The version of the app is shown there too.']],
 ['studio','At the studio',['The app runs with no internet once it is on the device. On the iPad, open it in Safari, tap Share, then <b>Add to Home Screen</b>, and open it once from the new icon while you are online.','Always practise from the icon, as progress made in Safari stays in Safari. When a newer version is published, the app picks it up the next time it is opened with internet.']]];
@@ -473,7 +475,7 @@ library(){
   return `<section class="band hero rings rose">${brand('library')}<h1>Library</h1><p style="margin-top:12px">Lessons to watch at home, records to take to the studio, and how the two books fit in.</p></section>
   <section class="band"><h2>Watch at home</h2><p>${Object.keys(VIDEOS).length} lessons, picked to match the drills. Most are from Rick Dior's channel, with a few from Keith Carlock. They open in YouTube, so they need internet. ${seen} seen so far.</p>
   ${SHELF.map(([n,ks])=>`<details><summary><span><span class="big" style="font-size:25px">${esc(n)}</span><br><small>${ks.filter(k=>S.seen[k]).length} of ${ks.length} seen</small></span></summary><ul class="vids">${ks.map(vidRow).join('')}</ul></details>`).join('')}</section>
-  <section class="band panel"><h2>Records to have with you</h2><p>The studio has no internet, so download these in your music app before Monday.</p><ul class="recs">${recs.map(d=>`<li><b>${esc(d.track)}</b>, ${esc(d.on)}<br><small>${esc(d.listen)}</small></li>`).join('')}</ul></section>
+  <section class="band panel"><h2>Records to have with you</h2><p>The studio has no internet, so download these in your music app before Monday, or add your own files under Tracks to slow them down.</p><ul class="recs">${recs.map(d=>`<li><b>${esc(d.track)}</b>, ${esc(d.on)}<br><small>${esc(d.listen)}</small></li>`).join('')}</ul></section>
   <section class="band"><h2>The books on the stand</h2><div class="two top"><div><h3>Stick Control</h3><p>George Lawrence Stone. The hands strand works through page 5 in five sittings, twenty repeats of each exercise, then takes the same page onto the kit. Each exercise is laid out under the count, with the sticking beneath. The app counts the repeats and tells you when to move on.</p></div>
   <div><h3>The Power of Practice</h3><p>Andy Sturges. The jazz strand follows it. Page 1 gives the seven cells, which the book calls chunks, and the numbers here match the book's. System One, pages 2 to 22, pairs them off: one page for each pair, fourteen bars a page. Open the book at the page shown, and the app plays each bar, times you and keeps the ticks and dates.</p><p>His checklist, in short: slow tempo, five minutes or more on a bar, feather the kick, breathe, listen, record yourself, play to music.</p></div></div></section>
   <section class="band panel"><h2>Setting up</h2><ul class="recs"><li><b>At home.</b> Run a cable from the iPad to the mix-in socket on your e-kit, so the click and the guide sounds arrive in your headphones with the drums. The iPad has no headphone socket, so this needs a USB-C to 3.5 mm adapter.</li><li><b>Not Bluetooth.</b> Wireless headphones and speakers delay the sound, which puts the click late. Use a cable for anything you play along to.</li><li><b>At the studio.</b> Use headphones, or a speaker loud enough to hear over the kit. Open the app once at home first, so it is ready without internet.</li><li><b>Screen.</b> The app asks the iPad to stay awake while it plays. If it still dims, set Auto-Lock to Never while you practise.</li></ul></section>`;
@@ -500,7 +502,7 @@ log(){
   <section class="band panel"><div class="two top"><div><h2>Minutes each week</h2>${W.map(x=>`<div style="display:grid;grid-template-columns:62px 1fr 44px;gap:10px;align-items:center"><small>${toDate(x.w).getDate()} ${MON[toDate(x.w).getMonth()].slice(0,3)}</small><div class="bar"><i style="width:${x.m/mx*100}%"></i></div><b>${x.m}</b></div>`).join('')}</div>
   <div><h2>Questions for your teacher</h2><p>Jot things down as they come up, so a lesson starts with the right one.</p><textarea id="questions" aria-label="Questions for your teacher">${esc(S.questions)}</textarea></div></div></section>
   <section class="band"><h2>Practice diary</h2>${ks.slice(0,60).map(k=>`<div class="drill"><b>${nice(k)}</b> <small>${mins(k)} minutes${S.log[k].sung?', '+S.log[k].sung+(S.log[k].sung===1?' bar':' bars')+' ticked':''}</small>${S.log[k].note?`<p>${esc(S.log[k].note)}</p>`:''}</div>`).join('')||'<p>Your notes will collect here after your first session.</p>'}</section>
-  <section class="band panel"><h2>Keep a copy</h2>${web?`<p id="off"><b>${offText()}</b></p>`:''}<p>Everything is saved in this browser on this device only. Save a copy now and then, and use it to move to another device.${S.backup?' Last copy: '+nice(S.backup)+'.':''}</p><div class="row"><button data-a="export">Save a copy</button><button data-a="import">Load a copy</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="confirm" role="status" style="margin-top:12px"></div><p class="key" style="margin-top:18px">Takt, version ${esc(BUILD)}. Drum and bass sounds from two public-domain sample libraries: Virtuosity Drums by Versilian Studios and Meatbass by Karoryfer.</p></section>`;
+  <section class="band panel"><h2>Keep a copy</h2>${web?`<p id="off"><b>${offText()}</b></p>`:''}<p>Everything is saved in this browser on this device only. Save a copy now and then, and use it to move to another device.${S.backup?' Last copy: '+nice(S.backup)+'.':''}</p><div class="row"><button data-a="export">Save a copy</button><button data-a="import">Load a copy</button></div><input type="file" id="file" accept=".json,application/json" hidden><div id="confirm" role="status" style="margin-top:12px"></div><p class="key" style="margin-top:18px">Takt, version ${esc(BUILD)}. Time stretching by Signalsmith Stretch. Drum and bass sounds from two public-domain sample libraries: Virtuosity Drums by Versilian Studios and Meatbass by Karoryfer.</p></section>`;
 }};
 /* Drawing a tab again keeps the sections you had opened, so a tap inside one does not fold it away. */
 let drawn='';
@@ -511,7 +513,8 @@ function render(){
   $('nav').innerHTML=TABS.map(t=>`<button data-a="tab" data-v="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('');
 }
 let incoming=null;
-const ACT={
+/*TRACKS*/
+const ACT={...KACT,
   tab(v){tab=v;render();scrollTo(0,0)}, mode(v){day().mode=v;save();render()},
   step(v){const L=plan(),d=day();if(!d.plan||d.plan.v!==2)d.plan={v:2};d.plan[mode()]=L;save();open(L.find(s=>s.k===v),L)},
   drill(v){open({id:v})}, metro(){open({click:true})}, dial(){open({dial:true})},
@@ -540,7 +543,7 @@ const ACT={
   seen(v){if(S.seen[v])delete S.seen[v];else S.seen[v]=today();save();if(P){const b=$(`#play [data-a="seen"][data-v="${v}"]`);if(b){b.setAttribute('aria-pressed',!!S.seen[v]);b.textContent=S.seen[v]?'Seen':'Mark as seen'}}else{const y=scrollY;render();scrollTo(0,y)}},
   okoff(){S.set.seenOff=true;save();render()}, reload(){location.reload()},
   help(v){tab='help';render();const e=$('#h-'+v);scrollTo(0,e?e.getBoundingClientRect().top+scrollY-12:0)},
-  phelp(){const h=$('#phelp');if(!h.hidden){h.hidden=true;return}const d=P&&(P.src||P.d)||{},ids=['player','tempo','click'].concat(d.book?['stick']:d.rows?['pages']:[]);h.innerHTML=`<div class="top"><p class="eyebrow">Help</p><button data-a="phelp">Close help</button></div>`+HELP.filter(x=>ids.includes(x[0])).map(helpPart).join('');h.hidden=false;h.scrollTop=0},
+  phelp(){const h=$('#phelp');if(!h.hidden){h.hidden=true;return}const d=P&&(P.src||P.d)||{},ids=K?['tracks']:['player','tempo','click'].concat(d.book?['stick']:d.rows?['pages']:[]);h.innerHTML=`<div class="top"><p class="eyebrow">Help</p><button data-a="phelp">Close help</button></div>`+HELP.filter(x=>ids.includes(x[0])).map(helpPart).join('');h.hidden=false;h.scrollTop=0},
   ungoal(v){S.goals.splice(+v,1);save();render()}, untune(v){S.tunes.splice(+v,1);save();render()}, untake(v){S.takes.splice(+v,1);save();render()},
   async export(){S.backup=today();save();const name='takt-'+today()+'.json', blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
     /* On an iPad the share sheet is the reliable way to save a file. */
@@ -579,19 +582,20 @@ document.addEventListener('keydown',e=>{if(!P||/INPUT|TEXTAREA|SELECT/.test(e.ta
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)ACT.go()}else if(e.key==='Escape')close();else if(e.key==='ArrowUp'){e.preventDefault();setBpm(P.bpm+1)}else if(e.key==='ArrowDown'){e.preventDefault();setBpm(P.bpm-1)}});
 document.addEventListener('keyup',e=>{if(P&&e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
 let shown=today(), reg;
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P){stop();keepTempo()}save()}else{if(reg)reg.update().catch(()=>{});if(!P&&shown!==today()){shown=today();render()}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(P){stop();keepTempo()}save()}else{if(reg)reg.update().catch(()=>{});if(!P&&!K&&shown!==today()){shown=today();render()}}});
 addEventListener('error',e=>warn('Something went wrong: '+(e.message||'unknown')+'. Your progress is saved. Close the app and open it again.'));
 addEventListener('unhandledrejection',e=>{const m=e.reason&&(e.reason.message||e.reason.name)||'';if(!/NotAllowed|Abort/.test(m))warn('Something went wrong: '+m+'. Your progress is saved. Close the app and open it again.')});
 if(!canSave)warn('This browser is not letting the app save your progress. Try Chrome or Safari, and avoid private windows.');
 render();
+loadTracks().catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 /* When served from a web address, keep a full copy on the device and offer Add to Home Screen. */
 if(web&&'serviceWorker' in navigator){
   const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);
   const had=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(r=>{reg=r}).catch(()=>{});
-  navigator.serviceWorker.ready.then(()=>caches.match('index.html')).then(r=>{if(r){offline=true;if(!P&&!/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))render()}}).catch(()=>{});
+  navigator.serviceWorker.ready.then(()=>caches.match('index.html')).then(r=>{if(r){offline=true;if(!P&&!K&&!/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))render()}}).catch(()=>{});
   /* A newer copy has arrived. Load it at once if nothing is in use, otherwise offer it. */
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!P&&!/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))location.reload();else fresher=true});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;if(!P&&!K&&!adding&&!/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName))location.reload();else fresher=true});
 }
 }
