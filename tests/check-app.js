@@ -38,7 +38,7 @@ async old(b){/* A copy saved by version 1 must still open, with its progress. */
  const steps=await p.locator('.steps h3').allTextContents();console.log('version 1 copy, today:',steps.join(' | '));ok(steps.length===3,'v1 plan');
  await p.click('nav [data-v=path]');const body=await txt(p,'body');ok(body.includes('Now 88'),'v1 tempo lost');ok(/Learned/.test(body),'v1 learned lost');
  await p.click('nav [data-v=log]');const lg=await txt(p,'body');ok(lg.includes('older note')&&lg.includes('An old goal')&&lg.includes('Ask about grip'),'v1 notes lost');
- await p.click('nav [data-v=today]');await p.click('.hero [data-a=step]');await p.click('#pgo');await p.clock.runFor(1500);await p.click('[data-v=solid]');await p.click('#pclose');const s=await st(p);ok(s.set.click===1&&s.set.click3===1&&s.set.clickM===1&&s.set.snd==='wood'&&s.set.acc==='wood'&&s.set.ramp&&s.set.vKit===80&&s.set.vBand===80&&s.log['2026-12-29'].plan.v===3,'v1 settings '+JSON.stringify(s.set))},
+ await p.click('nav [data-v=today]');await p.click('.hero [data-a=step]');await p.click('#pgo');await p.clock.runFor(1500);await p.click('[data-v=solid]');await p.click('#pclose');const s=await st(p);ok(s.set.click===1&&s.set.click3===1&&s.set.clickM===1&&s.set.snd==='wood'&&s.set.acc==='wood'&&s.set.ramp&&s.set.vKit===80&&s.set.vBand===80&&s.log['2026-12-29'].plan.v===4,'v1 settings '+JSON.stringify(s.set))},
 async pages(b){const p=await page(b);await p.goto(U);await drill(p,'p1');
  console.log('page drill:',await txt(p,'#ptitle'),'|',await txt(p,'.side .tag'),'| bars',await p.locator('.code').count(),'| rows',(await p.locator('#pgrid .grid span').allTextContents()).join(','));
  await over(p,'p1');await p.screenshot({path:O+'page.png'});
@@ -109,7 +109,25 @@ async session(b){/* A step logs as done however it ends, the session says when i
  /* Yesterday's drills rest today. Saying yesterday was played, when it did not log, moves today on. */
  const r=await page(b);await r.goto(U);await daily(r);const a=await names(r);ok(await r.locator('[data-a=yday]').count()===1,'no way to mark yesterday');await r.click('[data-a=yday]');const c=await names(r);
  ok(c[0]!==a[0]&&c[1]!==a[1]&&await r.locator('[data-a=yday]').count()===0,'today did not move on from yesterday: '+a+' / '+c);s=await st(r);ok(s.log[y].secs>=600&&s.log[y].ids.length>=2,'yesterday '+JSON.stringify(s.log[y]));
- await r.clock.install({time:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12)});await r.reload();await daily(r);const e=await names(r);ok(e[0]===a[0],'the day after, the first drill did not come back: '+e)},
+ await r.clock.install({time:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12)});await r.reload();await daily(r);const e=await names(r);ok(e[0]===c[0],'a drill that was shown but never played was dropped the day after: '+e)},
+async moveon(b){/* Sessions move on by themselves: play is logged while it happens, three drills in a strand take turns, a chosen drill rests after it is played, and a day from an older version still counts. */
+ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),D0=new Date(2027,0,5,12),day=n=>new Date(2027,0,5+n,12);
+ const names=q=>q.locator('.steps h3').allTextContents(),daily=async q=>{await q.click('nav [data-v=today]');await q.click('[data-a=mode][data-v=daily]')};
+ const p=await page(b,{viewport:{width:1366,height:1024}});await p.clock.install({time:D0});await p.goto(U);await daily(p);const seen=[await names(p)];
+ /* Play for forty seconds and leave without pressing anything: no Close, no answer. */
+ const leave=async()=>{await p.click('.steps li:nth-child(1) [data-a=step]');await p.click('#pgo');await p.clock.runFor(40000);await p.reload();await daily(p)};
+ await leave();let s=await st(p);const first=s.log[iso(D0)];ok(first&&first.steps.hands==='played'&&first.ids&&first.ids.length===1,'play was not logged while it happened: '+JSON.stringify(first));ok(/Done today/.test(await txt(p,'.steps li:nth-child(1)')),'Today does not show the step as done');
+ for(let n=1;n<=3;n++){await p.clock.setFixedTime(day(n));await p.reload();await daily(p);seen.push(await names(p));ok(await p.locator('[data-a=yday]').count()===0,'day '+n+' still asks about yesterday');if(n<3)await leave()}
+ console.log('hands, four days running:',seen.map(x=>x[0]).join(' | '));ok(new Set(seen.slice(0,3).map(x=>x[0])).size===3&&seen[3][0]===seen[0][0],'three drills did not take turns: '+seen.map(x=>x[0]));
+ /* A drill chosen with Work on this now comes first, then rests like any other. */
+ await p.click('nav [data-v=path]');await openAll(p);await p.click('[data-a=pin][data-v=h9]');await daily(p);ok(/Stick Control, page 5: 1 to 4/.test((await names(p))[0]),'the chosen drill is not first: '+await names(p));await leave();
+ await p.clock.setFixedTime(day(4));await p.reload();await daily(p);const after=await names(p);ok(!/Stick Control, page 5: 1 to 4/.test(after[0]),'the chosen drill came straight back the next day');await leave();
+ await p.clock.setFixedTime(day(5));await p.reload();await daily(p);ok(/Stick Control, page 5: 1 to 4/.test((await names(p))[0]),'the chosen drill did not return after a session of rest: '+await names(p));
+ /* A day played on an older version, with time on the clock and nothing else, still counts as played. Its drills rest today. */
+ const q=await page(b);await q.clock.install({time:D0});await q.addInitScript(k=>{if(!localStorage['woodshed.v1'])localStorage['woodshed.v1']=JSON.stringify({v:1,bk:1,set:{},drills:{},cur:{hands:'h14'},goals:[],log:{[k]:{secs:1500,steps:{},note:'',mode:'studio',plan:{v:2,studio:[{k:'hands',id:'h14',min:5,t:'Hands'},{k:'kit',id:'h3',min:10,t:'Round the kit'},{k:'jazz',id:'d1',min:10,t:'Jazz'},{k:'along',free:'along',min:15,t:'x'}]}}}})},iso(day(-1)));
+ await q.goto(U);await daily(q);const old=await names(q);console.log('after an old studio day:',old.join(' | '));ok(!old.includes('Eight on a hand')&&!old.includes('Singles round the kit')&&!old.includes('Four on the ride'),'a day from an older version did not count: '+old);
+ /* A day missed in between changes nothing: the last session is what rests. */
+ await q.clock.setFixedTime(day(1));await q.reload();await daily(q);const gap=await names(q);ok(!gap.includes('Eight on a hand'),'after a day off, the last session came back: '+gap)},
 async help(b){/* Help opens over the player without stopping it, with the parts that fit the drill. */
  const p=await page(b,{viewport:{width:1366,height:1024}});await p.goto(U);await drill(p,'p2');await bpm(p,200);await p.click('#pgo');await p.waitForTimeout(700);await p.click('[data-a=phelp]');
  ok(await p.locator('#phelp:visible #h-player').count()===1&&await p.locator('#phelp #h-pages').count()===1&&await p.locator('#phelp #h-stick').count()===0,'help in the player, on a page drill');ok(await txt(p,'#pgo')==='Stop','opening help stopped the drill');await over(p,'help in the player');await p.screenshot({path:O+'help-player.png'});
