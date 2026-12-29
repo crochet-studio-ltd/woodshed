@@ -90,9 +90,9 @@ function plan(){
     /* Kit and jazz take turns through the week. */
     const main=dow(today())%2===1?(k||j):(j||k), back=review(2,now);
     if(h)L.push({k:'hands',id:h,min:3,t:'Hands'});
-    if(main)L.push({k:'main',id:main,min:5,t:STRAND_NAME[byId[main].strand]});
+    if(main)L.push({k:'main',id:main,min:back[0]?5:7,t:STRAND_NAME[byId[main].strand]});
     if(!h&&back[1])L.push({k:'back1',id:back[1],min:3,t:'Lock in'});
-    L.push(back[0]?{k:'back0',id:back[0],min:2,t:'Lock in'}:{k:'time',free:'time',min:2,t:'Lock in'});
+    if(back[0])L.push({k:'back0',id:back[0],min:2,t:'Lock in'});
   }else{
     /* The studio session is the long one: time on one thing, unbroken, is what gets a sticking round the kit. */
     const back=review(2,now);
@@ -101,12 +101,11 @@ function plan(){
     if(k&&k!=='run')L.push({k:'kit',id:k,min:12,t:'One groove, held'});
     if(j)L.push({k:'jazz',id:j,min:10,t:'Jazz'});
     back.forEach((b,i)=>L.push({k:'back'+i,id:b,min:3,t:'Lock in'}));
-    if(!back.length)L.push({k:'time',free:'time',min:4,t:'Lock in'});
   }
   return L;
 }
-const FREE={
-  time:{name:'Time with the click dropping out',how:'Play any groove you love. The click plays for two bars, then goes silent for two. See whether you and it still agree when it comes back.',watch:'Do not chase the click when it returns. Notice whether you rushed or dragged, and settle.',tempo:100,gap:2,click:1}};
+/* Steps with no drill behind them. There are none now; a plan saved by an older version may still name one, and it is dropped. */
+const FREE={};
 const stepName=s=>s.id?byId[s.id].name:FREE[s.free].name;
 const stepNote=s=>{if(!s.id)return s.t;const d=byId[s.id],x=peek(s.id);return s.t+(d.routes?', exercise '+(x.at||d.first)+' next':'')+(isPage(d)?', '+sungIn(d)+' of '+codes(d).length+' bars ticked':', from '+x.bpm+' bpm')};
 
@@ -246,7 +245,7 @@ const DIAL={dial:true,name:'Dial a bar',sub:3,band:'swing',tempo:[70,70,110],
 function open(step,list){
   const src=step.dial?DIAL:step.id?byId[step.id]:null, f=step.free?FREE[step.free]:step.click?{name:'Metronome',tempo:S.set.metro||100,gap:0}:null, ck=step.click?'clickM':src&&src.sub===3?'click3':'click';
   const steps=S.log[today()]&&S.log[today()].steps||{}, x=src&&src.id?peek(src.id):null, lockin=/^back/.test(step.k||'');
-  P={step,list,src,d:src,f,bpm:x?x.bpm:src?src.tempo[0]:f.tempo,ck,click:f&&!step.click?S.set.clickF[step.free]??f.click:S.set[ck],gap:f?f.gap:src.trade?0:lockin?2:S.set.gap,beats:src?(src.beats||4):4,sub:src?src.sub:4,
+  P={step,list,src,d:src,f,bpm:x?x.bpm:src?src.tempo[0]:f.tempo,ck,click:f&&!step.click?S.set.clickF[step.free]??f.click:S.set[ck],gap:0,beats:src?(src.beats||4):4,sub:src?src.sub:4,
     left:(step.min||0)*60,secs:0,on:false,taps:[],rated:steps[step.k],half:false,onBar:0,sungNow:0,ramp:{...S.set.ramp,on:!!S.set.ramp.on&&(!f||!!step.click)}};
   if(step.dial){P.voice=S.set.dial.voice;P.bpm=S.set.dial.bpm||70;setCode(S.set.dial.code)}
   else if(isPage(src)){
@@ -303,7 +302,7 @@ function drawPlayer(){
   <section class="side"><h2 id="ptitle">${esc(src?src.name:f.name)}</h2>
   ${src&&src.page?`<p class="tag">The Power of Practice, page ${src.page}</p>`:''}
   ${step.min>=10&&src&&!src.routes?`<p class="route"><b>${step.min} minutes without stopping.</b> Pick a tempo you can hold and change nothing. The flow comes late, so stay for it.</p>`:''}
-  <p>${esc(src?src.how:step.click?'Pick a tempo or tap one in. Everything below works here too: drop-outs, a gradual build, any number of beats.':f.how)}</p>
+  <p>${esc(src?src.how:step.click?'Pick a tempo or tap one in. Everything below works here too: a gradual build, and any number of beats.':f.how)}</p>
   ${d&&vs.length?`<div class="row" style="margin-bottom:16px"><button class="main" data-a="demo" id="pdemo">Listen first</button><small>Hear it with everything on before you play.</small></div>`:''}
   ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}${P.ex?exChooser():''}
   ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
@@ -314,10 +313,9 @@ function drawPlayer(){
   ${d&&d.band?`<fieldset><legend>Play with</legend><div class="opts"><button data-a="band" data-v="1" aria-pressed="${!!S.set.band}">Bass and keys</button></div></fieldset>`:''}
   ${d&&vs.length?`<fieldset><legend>Guide sounds. Turn off the part you are playing</legend><div class="opts">${opt('guide','all',S.set.guide?'all':'','All')}${S.set.guide?vs.map(v=>`<button data-a="mute" data-v="${v}" aria-pressed="${!S.set.mute[v]}">${VOICES[v]}</button>`).join(''):''}</div></fieldset>`:''}
   ${step.click?`<fieldset><legend>Beats in a bar</legend><div class="opts">${[2,3,4,5,6,7].map(n=>opt('beats',n,P.beats,n)).join('')}</div></fieldset>`:''}
-  <fieldset><legend>Click</legend><div class="opts">${Object.entries(NOTE).map(x=>opt('click',x[0],P.click,x[1])).join('')}${step.click||step.free==='time'?'':opt('click',0,P.click,'Off')}</div>
+  <fieldset><legend>Click</legend><div class="opts">${Object.entries(NOTE).map(x=>opt('click',x[0],P.click,x[1])).join('')}${step.click?'':opt('click',0,P.click,'Off')}</div>
   <div class="rampset"><div class="pick"><small>Sound</small><div class="opts">${Object.entries(SND).map(([k,v])=>opt('snd',k,S.set.snd,v[0])).join('')}</div></div><div class="pick"><small>Accent</small><div class="opts">${Object.entries(SND).map(([k,v])=>opt('acc',k,S.set.acc,v[0])).join('')}${opt('acc','none',S.set.acc,'None')}</div></div></div></fieldset>
   <fieldset><legend>Volume</legend><div class="vols"><label for="vClick">Click</label><input type="range" id="vClick" min="0" max="100" value="${S.set.vClick}">${d&&vs.length?`<label for="vKit">Guide sounds</label><input type="range" id="vKit" min="0" max="100" value="${S.set.vKit}">`:''}${d&&d.band?`<label for="vBand">Bass and keys</label><input type="range" id="vBand" min="0" max="100" value="${S.set.vBand}">`:''}</div></fieldset>
-  ${d&&d.trade?'':`<fieldset><legend>Make the sound drop out</legend><div class="opts">${[[0,'Never'],[1,'Every other bar'],[2,'2 on, 2 off'],[4,'4 on, 4 off']].map(x=>opt('gap',x[0],P.gap,x[1])).join('')}</div></fieldset>`}
   ${f&&!step.click?'':`<fieldset><legend>Build the tempo as you play</legend><div class="opts">${opt('ramp',0,R.on?1:0,'Off')}${opt('ramp',1,R.on?1:0,'On')}</div>
   ${R.on?`<div class="rampset"><div class="opts"><small>Add</small>${[1,2,3,5].map(n=>opt('rstep',n,R.step,n)).join('')}<small>to the tempo</small></div><div class="opts"><small>every</small>${[1,2,4,8].map(n=>opt('revery',n,R.every,n)).join('')}<small>${R.every===1?'bar':'bars'}</small></div><div class="opts"><small>until it reaches</small><button data-a="rto" data-v="-5" aria-label="Finish 5 lower">−5</button><b class="big" id="prto">${R.to}</b><button data-a="rto" data-v="5" aria-label="Finish 5 higher">+5</button></div><small>Set the tempo you want to start from, then press Start. To wind down instead, set the finish below the start.</small></div>`:''}</fieldset>`}
   ${src&&src.id&&!pg?`<fieldset><legend>After a solid day</legend><div class="opts">${opt('auto',1,S.set.auto!==false?1:0,'Suggest the next tempo')}${opt('auto',0,S.set.auto!==false?1:0,'Leave the tempo to me')}</div></fieldset>`:''}
@@ -452,8 +450,8 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nextVideo=L=>{for(const s of L){const v=(s.id?byId[s.id].video:s.free&&FREE[s.free].video)||[];const k=v.find(x=>!S.seen[x]);if(k)return k}return null};
 /* Help: a short account of each part of the app, in the order you meet them. The same sections open from the top of each page and from the player. */
 const HELP=[
-['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands, five round the kit or on jazz (they take turns), and two to lock in your time.','Choose <b>Studio session</b> for the long one, about fifty-five minutes. Its heart is <b>The long run</b>: one sticking taken round the kit for twenty minutes without stopping, then one groove held for twelve. Long, unbroken time is what builds dexterity and flow.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. A step is logged as done when you say how it felt, when you close it after playing, or when you press <b>Mark as done</b>. When every step is done the page says <b>Session done</b>.','What you play is logged as you play it, thirty seconds in. Whatever you played last time rests today: three drills in each strand take turns, and the one you played longest ago comes up. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
-['player','The player',['Every drill opens in the player. On the left are the kit, the timer, the tempo and <b>Start</b>. On the right is what to play, laid out like drum tab and read left to right. A big dot is an accent and a hollow dot is soft.','<b>Listen first</b> plays a new drill with everything on. <b>Start</b> gives one bar of count-in, then the guide plays with you. A marker runs along the tab and each drum fills as it sounds.','<b>Guide sounds</b> turns off the part you are playing and keeps the rest. <b>Make the sound drop out</b> silences everything for a bar or two, lights included, so you find out whether you held the time.','When you stop, say how it felt. Be honest, as that answer sets the next tempo. <b>Too easy</b> marks the drill as learned and offers the next one in line there and then.']],
+['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands and seven round the kit or on jazz (they take turns). Once you have learned a drill, the last two minutes go back to one, so it stays with you.','Choose <b>Studio session</b> for the long one, about fifty minutes. Its heart is <b>The long run</b>: one sticking taken round the kit for twenty minutes without stopping, then one groove held for twelve. Long, unbroken time is what builds dexterity and flow.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. A step is logged as done when you say how it felt, when you close it after playing, or when you press <b>Mark as done</b>. When every step is done the page says <b>Session done</b>.','What you play is logged as you play it, thirty seconds in. Whatever you played last time rests today: three drills in each strand take turns, and the one you played longest ago comes up. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
+['player','The player',['Every drill opens in the player. On the left are the kit, the timer, the tempo and <b>Start</b>. On the right is what to play, laid out like drum tab and read left to right. A big dot is an accent and a hollow dot is soft.','<b>Listen first</b> plays a new drill with everything on. <b>Start</b> gives one bar of count-in, then the guide plays with you. A marker runs along the tab and each drum fills as it sounds.','<b>Guide sounds</b> turns off the part you are playing and keeps the rest.','When you stop, say how it felt. Be honest, as that answer sets the next tempo. <b>Too easy</b> marks the drill as learned and offers the next one in line there and then.']],
 ['tempo','Tempo',['Every tempo is yours, from 20 to 300. Drag the slider, use the buttons either side of the number, or tap it in with <b>Tap tempo</b>. <b>Half speed</b> halves it for a hard bar.','<b>Build the tempo as you play</b> raises it a little every few bars. <b>Make this my goal</b> sets your own goal for a drill in place of the suggested one.','A drill counts as learned after three solid days at its goal tempo. After that it comes back every so often so it stays with you.']],
 ['click','The click',['The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. It can also be off.','<b>Sound</b> and <b>Accent</b> are chosen apart, so beat 1 can stand out or not. Tapping one plays it.','Under <b>Volume</b>, three sliders set the click, the guide sounds, and the bass and keys apart. The app remembers your click for straight drills, triplet drills and the metronome separately.']],
 ['pages','The Power of Practice',['The jazz strand follows the book. Its seven chunks are the app\'s cells 1 to 7, with the same numbers, played against the ride and the hi-hat on 2 and 4.','Each page drill is one page of the book: tap a bar to work on it, and the four beats show which cell falls where. Stay on one bar, slowly, until it stops sounding like an exercise.','When a bar sings, press <b>It sings. Tick and date it</b>. A page is complete when every bar is ticked. <b>Dial a bar</b>, on Path, builds any bar from four cells.']],
@@ -538,7 +536,7 @@ const ACT={
   tap(){const n=performance.now();if(P.taps.length&&n-P.taps[P.taps.length-1]>2600)P.taps=[];P.taps.push(n);P.taps=P.taps.slice(-6);if(P.taps.length>2)setBpm(60000*(P.taps.length-1)/(n-P.taps[0]))},
   half(){P.half=!P.half;setBpm(P.half?P.bpm/2:P.bpm*2);redraw()},
   mygoal(){D(P.src.id).goal=P.bpm;P.ramp.to=finish();save();redraw()}, cleargoal(){delete D(P.src.id).goal;P.ramp.to=finish();save();redraw()},
-  click(v){P.click=+v;if(P.f&&!P.step.click)S.set.clickF[P.step.free]=+v;else S.set[P.ck]=+v;save();redraw()}, snd(v){S.set.snd=v;save();redraw();hear(1)}, acc(v){S.set.acc=v;save();redraw();hear(2)}, gap(v){P.gap=+v;if(P.d&&!/^back/.test(P.step.k||''))S.set.gap=+v;save();redraw()},
+  click(v){P.click=+v;if(P.f&&!P.step.click)S.set.clickF[P.step.free]=+v;else S.set[P.ck]=+v;save();redraw()}, snd(v){S.set.snd=v;save();redraw();hear(1)}, acc(v){S.set.acc=v;save();redraw();hear(2)},
   beats(v){P.beats=+v;P.pos=0;redraw()},
   guide(){S.set.guide=!S.set.guide;save();redraw()}, mute(v){S.set.mute[v]=!S.set.mute[v];save();redraw()},
   ramp(v){P.ramp.on=S.set.ramp.on=!!+v;if(P.ramp.on&&P.ramp.to<=P.bpm)P.ramp.to=finish();save();redraw()}, rstep(v){P.ramp.step=S.set.ramp.step=+v;save();redraw()}, revery(v){P.ramp.every=S.set.ramp.every=+v;save();redraw()},
