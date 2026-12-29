@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 /* The three strands, in the order a session takes them. */
 const STRANDS=[['hands','Hands',HANDS,HANDS_ORDER,'Three minutes at the start of every session, on a pad or the snare.'],
-  ['kit','Round the kit',KIT,KIT_ORDER,'Liquid and powerful. Five minutes on Tuesdays, Thursdays and Saturdays. On Mondays at the studio it is the long work: stickings round the kit for twenty minutes, then one groove held for twelve.'],
+  ['kit','Round the kit',KIT,KIT_ORDER,'Liquid and powerful. Five minutes on Tuesdays, Thursdays and Saturdays. On Mondays at the studio it is the long work: one sticking round the kit for twenty minutes, then one groove held for twelve.'],
   ['jazz','Jazz',JAZZ,JAZZ_ORDER,'Time and independence. Five minutes on Wednesdays, Fridays and Sundays, and longer every Monday at the studio.']];
 const DRILLS=[], byId={}, BLOCKS=[], ORDER={};
 STRANDS.forEach(([s,,blocks,order])=>{ORDER[s]=order;blocks.forEach(b=>{BLOCKS.push({...b,strand:s});b.drills.forEach(d=>{const x={...d,strand:s,block:b.id,later:b.later};DRILLS.push(x);byId[x.id]=x})})});
@@ -107,7 +107,7 @@ function plan(){
 /* Steps with no drill behind them. There are none now; a plan saved by an older version may still name one, and it is dropped. */
 const FREE={};
 const stepName=s=>s.id?byId[s.id].name:FREE[s.free].name;
-const stepNote=s=>{if(!s.id)return s.t;const d=byId[s.id],x=peek(s.id);return s.t+(d.routes?', exercise '+(x.at||d.first)+' next':'')+(isPage(d)?', '+sungIn(d)+' of '+codes(d).length+' bars ticked':', from '+x.bpm+' bpm')};
+const stepNote=s=>{if(!s.id)return s.t;const d=byId[s.id],x=peek(s.id);return s.t+(d.routes?', sticking '+(x.at||d.first)+', '+ROUTES.filter((_,r)=>obj(x.got)&&x.got[(x.at||d.first)+'-'+r]).length+' of '+ROUTES.length+' routes ticked':'')+(isPage(d)?', '+sungIn(d)+' of '+codes(d).length+' bars ticked':', from '+x.bpm+' bpm')};
 
 /* A rating. played = the fastest tempo held in the session, base = the tempo to come back to. */
 function rate(id,feel,played,base){
@@ -263,21 +263,32 @@ function setCode(c){P.code=c;P.onBar=0;P.d={...P.src,bars:[cellBar(c,P.voice,S.s
 /* A page of stickings from a book: the drill walks through some of its exercises, so many repeats of each.
    Each exercise is laid out under the count, and on the kit drill the right hand moves to the floor tom. */
 const exStick=n=>SC5[n-1]||'';
+/* Does the drill move on by itself after its repeats? Round the kit it stays where it is unless asked to move; on the pad it follows the book unless asked to stay.
+   While the tempo is building nothing moves on. */
+/* Round the kit there are two phases. First each route by itself, ticked when it flows. Then, with all five ticked, the five linked in a row. */
+const gotKey=(n,r)=>n+'-'+r, gotOn=(n,r)=>{const g=peek(P.src.id).got;return !!(obj(g)&&g[gotKey(n,r)])}, gots=n=>ROUTES.filter((_,r)=>gotOn(n,r)).length, linkOpen=()=>gots(P.ex)===ROUTES.length;
+const movesSet=()=>P.src.routes?S.set.moveRun===true&&linkOpen():S.set.moveBook!==false, moves=()=>movesSet()&&!P.ramp.on;
 const exBar=(d,n,r)=>{const s=exStick(n),on=c=>[...s].map(x=>x===c?'x':'.').join('');
   if(d.routes){const rt=ROUTES[r||0],b={stick:s,K:'x.......x.......',H:'....x.......x...'};[...s].forEach((h,i)=>{const v=rt[h][i>>2],a=[...(b[v]||'.'.repeat(s.length))];a[i]='x';b[v]=a.join('')});return b}
   return d.onKit?{stick:s,F:on('R'),S:on('L'),K:'x.......x.......'}:{stick:s,S:'x'.repeat(s.length)}};
 function setEx(n,r){r=P.src.routes&&ROUTES[r]?r:0;P.ex=n;P.rt=r;P.rep=0;P.d={...P.src,bars:[exBar(P.src,n,r)]};if(S.drills[P.src.id]||n!==P.src.first||r){D(P.src.id).at=n;D(P.src.id).rt=r}}
 const groups=s=>[0,1,2,3].map(i=>s.slice(i*4,i*4+4));
 function exChooser(){
-  const s=P.src, now=P.want||P.ex;
-  return `<fieldset><legend>Exercises ${s.first} to ${s.first+s.count-1} on page 5. Tap one to start from it</legend><div class="exlist">${[...Array(s.count)].map((_,i)=>{const n=s.first+i,k=exStick(n);
-    return `<button class="exb" data-a="ex" data-v="${n}" aria-pressed="${n===now}" aria-label="Exercise ${n}: ${groups(k).join(', ')}"><b>${n}</b>${groups(k).map(g=>`<span>${g}</span>`).join('')}</button>`}).join('')}</div></fieldset>`+(s.routes?routeChooser():'');
+  const s=P.src;
+  return s.routes?`<div id="proutes">${routeChooser()}</div><div id="pmove">${moveChooser()}</div>`:`<fieldset><legend>Exercises ${s.first} to ${s.first+s.count-1} on page 5. Tap one to start from it</legend>${exList()}</fieldset>`+moveChooser();
 }
+function exList(){const s=P.src, now=P.want||P.ex;
+  return `<div class="exlist">${[...Array(s.count)].map((_,i)=>{const n=s.first+i,k=exStick(n);
+    return `<button class="exb" data-a="ex" data-v="${n}" aria-pressed="${n===now}" aria-label="Exercise ${n}: ${groups(k).join(', ')}"><b>${n}</b>${groups(k).map(g=>`<span>${g}</span>`).join('')}</button>`}).join('')}</div>`}
+const moveChooser=()=>{const s=P.src,on=movesSet(),n=s.routes?gots(P.ex):0;
+  if(s.routes)return `<fieldset><legend>Then link all five</legend>${linkOpen()?`<div class="opts"><button data-a="move" data-v="0" aria-pressed="${!on}">One route at a time</button><button data-a="move" data-v="1" aria-pressed="${on}">Link all five, ${s.reps} repeats each</button></div><small>${on&&P.ramp.on?'While the tempo is building it stays on one route.':'Linked, the five routes follow one another round and round. It never goes on to the next sticking by itself.'}</small>`:`<small>A second phase, for when each route flows by itself. Tick the routes as you get them: ${n} of ${ROUTES.length} ticked for this sticking.</small>`}</fieldset>`;
+  return `<fieldset><legend>Moving on</legend><div class="opts"><button data-a="move" data-v="0" aria-pressed="${!on}">Stay until I change it</button><button data-a="move" data-v="1" aria-pressed="${on}">Move on after ${s.reps} repeats</button></div>${on&&P.ramp.on?'<small>While the tempo is building it stays where it is.</small>':''}</fieldset>`};
+const exAll=()=>`<details class="exall"><summary>All ${P.src.count} stickings on page 5</summary><p class="key">One is plenty for a session. Tap another to change.</p>${exList()}</details>`;
 const routeNow=()=>P.wantRt!=null?P.wantRt:P.rt;
-const routeChooser=()=>`<fieldset><legend>Five routes round the kit. Each sticking takes them in turn. Tap one to go to it</legend><div class="opts">${ROUTES.map((r,i)=>`<button class="rtb" data-a="route" data-v="${i}" aria-pressed="${i===routeNow()}">${i+1} ${r.n}</button>`).join('')}</div></fieldset>`;
-const handsNow=()=>(P.src.routes?`<p class="route"><b>Route ${P.rt+1} of ${ROUTES.length}: ${ROUTES[P.rt].n}.</b> ${ROUTES[P.rt].say}</p>`:'')+`<div class="cells hands" aria-label="Exercise ${P.ex}, beat by beat">${groups(exStick(P.ex)).map((g,i)=>`<div><small>Beat ${i+1}</small><b class="big">${g}</b></div>`).join('')}</div>`;
+const routeChooser=()=>`<fieldset><legend>Five routes for this sticking. Stay on one until it flows, then tick it and tap the next</legend><div class="opts">${ROUTES.map((r,i)=>`<button class="rtb" data-a="route" data-v="${i}" aria-pressed="${i===routeNow()}">${i+1} ${r.n}${gotOn(P.want||P.ex,i)?' ✓':''}</button>`).join('')}</div></fieldset>`;
+const handsNow=()=>(P.src.routes?`<div class="row stk"><button data-a="ex" data-v="${P.src.first+(P.ex-P.src.first+P.src.count-1)%P.src.count}" aria-label="Previous sticking">Previous</button><b>Sticking ${P.ex} of ${P.src.count}</b><button data-a="ex" data-v="${P.src.first+(P.ex-P.src.first+1)%P.src.count}" aria-label="Next sticking">Next</button></div><p class="route"><b>Route ${P.rt+1} of ${ROUTES.length}: ${ROUTES[P.rt].n}.</b> ${ROUTES[P.rt].say}${moves()?` <b>Next: ${ROUTES[(P.rt+1)%ROUTES.length].n}.</b>`:''}</p><div class="row" style="margin-bottom:14px"><button data-a="got" aria-pressed="${gotOn(P.ex,P.rt)}">${gotOn(P.ex,P.rt)?'✓ Ticked. Tap to untick':'This route flows. Tick it'}</button></div>`:'')+`<div class="cells hands" aria-label="Exercise ${P.ex}, beat by beat">${groups(exStick(P.ex)).map((g,i)=>`<div><small>Beat ${i+1}</small><b class="big">${g}</b></div>`).join('')}</div>`;
 /* Redraw what a change of bar or exercise touches, and leave the rest of the player alone. */
-function reshow(){const g=$('#pgrid'),t=$('#ptick');if(g)g.innerHTML=gridBox();if(t)t.innerHTML=tickBox();$$('.code').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===P.code));$$('.exb').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.v===(P.want||P.ex)));$$('.rtb').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.v===routeNow()))}
+function reshow(){const g=$('#pgrid'),t=$('#ptick');if(g)g.innerHTML=gridBox();if(t)t.innerHTML=tickBox();$$('.code').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v===P.code));$$('.exb').forEach(e=>e.setAttribute('aria-pressed',+e.dataset.v===(P.want||P.ex)));const pr=$('#proutes'),pm=$('#pmove');if(pr)pr.innerHTML=routeChooser();if(pm)pm.innerHTML=moveChooser()}
 const vidRow=k=>{const v=VIDEOS[k];return v?`<li class="vid"><div><a href="https://youtu.be/${v.id}" target="_blank" rel="noopener">${esc(v.t)}</a><small>${esc(v.by)}, ${v.min} min. Needs internet.</small></div><button data-a="seen" data-v="${k}" aria-pressed="${!!S.seen[k]}">${S.seen[k]?'Seen':'Mark as seen'}</button></li>`:''};
 function chooser(){
   const s=P.src;
@@ -306,6 +317,7 @@ function drawPlayer(){
   ${d&&vs.length?`<div class="row" style="margin-bottom:16px"><button class="main" data-a="demo" id="pdemo">Listen first</button><small>Hear it with everything on before you play.</small></div>`:''}
   ${pg?chooser()+`<div id="ptick">${tickBox()}</div>`:''}${P.ex?exChooser():''}
   ${d&&vs.length?`<div id="pgrid">${gridBox()}</div><p class="key">Laid out like drum tab, read left to right. Big dot: accent. Hollow dot: soft.${d.bars.some(b=>(b.C||'').includes('p'))?' Ring: open hi-hat.':''}${d.bars.some(b=>b.W)?' Bar: brush sweep.':''}${pg?' Three dots show where a cell\'s notes fall inside the beat.':''}</p>`:''}
+  ${src&&src.routes?exAll():''}
   ${step.click?'':`<p><b>Watch for:</b> ${esc(src?src.watch:f.watch)}</p>`}
   ${src&&src.track?`<p><b>Have this in your ear:</b> ${esc(src.track)}, ${esc(src.on)}. ${esc(src.listen)}</p>`:''}
   ${vids.length?`<h3>Watch at home</h3><ul class="vids">${vids.map(vidRow).join('')}</ul>`:''}
@@ -359,7 +371,7 @@ function barStart(ev){
   if(R.on&&!P.demo&&P.bar>0&&P.bar%R.every===0&&P.bpm!==R.to){P.bpm+=Math.sign(R.to-P.bpm)*Math.min(R.step,Math.abs(R.to-P.bpm));P.peak=Math.max(P.peak,P.bpm);ev.bpm=true}
   if(P.ex&&!P.demo&&P.bar>0){const s=P.src;P.rep++;
     if(P.want&&P.want!==P.ex){setEx(P.want);ev.swap=true}else if(P.wantRt!=null&&P.wantRt!==P.rt){setEx(P.ex,P.wantRt);ev.swap=true}
-    else if(P.rep>=s.reps){ping(ev.t);if(s.routes&&P.rt<ROUTES.length-1)setEx(P.ex,P.rt+1);else setEx(s.first+(P.ex-s.first+1)%s.count);ev.swap=true}
+    else if(moves()&&P.rep>=s.reps){ping(ev.t);if(s.routes)setEx(P.ex,(P.rt+1)%ROUTES.length);else setEx(s.first+(P.ex-s.first+1)%s.count);ev.swap=true}
     P.want=P.wantRt=null}
 }
 /* The click's notes that fall inside one slot of the grid being played. n is how many there are to a beat: the first is the beat itself, and beat 1 takes the accent. */
@@ -371,7 +383,7 @@ function schedule(){
     else{
       if(i===0)barStart(ev);
       const d=P.d, tr=d&&d.trade, solo=tr&&Math.floor(P.bar/tr)%2===1, demo=P.demo, quiet=!demo&&P.gap&&Math.floor(P.bar/P.gap)%2===1, lv=level(), k=lv?lv[0]:1;
-      ev.say=demo?'Listen':solo?'Your four bars':quiet?'Sound off. Hold it':lv?lv[1]:P.ex?'Exercise '+P.ex+(P.src.routes?', route '+(P.rt+1):'')+', repeat '+(P.rep+1)+' of '+P.src.reps:P.shuffle?'Bar '+P.code:'';
+      ev.say=demo?'Listen':solo?'Your four bars':quiet?'Sound off. Hold it':lv?lv[1]:P.ex?(P.src.routes?'Sticking '+P.ex+', route '+(P.rt+1):'Exercise '+P.ex)+', repeat '+(P.rep+1)+(moves()?' of '+P.src.reps:''):P.shuffle?'Bar '+P.code:'';
       if(!quiet){
         if(!demo&&P.click)clicks(t,i,beat,P.click);
         if(d&&d.band&&(S.set.band||demo)){
@@ -450,12 +462,12 @@ const pct=(a,b)=>b?Math.round(a/b*100):0;
 const nextVideo=L=>{for(const s of L){const v=(s.id?byId[s.id].video:s.free&&FREE[s.free].video)||[];const k=v.find(x=>!S.seen[x]);if(k)return k}return null};
 /* Help: a short account of each part of the app, in the order you meet them. The same sections open from the top of each page and from the player. */
 const HELP=[
-['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands and seven round the kit or on jazz (they take turns). Once you have learned a drill, the last two minutes go back to one, so it stays with you.','Choose <b>Studio session</b> for the long one, about fifty minutes. Its heart is <b>The long run</b>: one sticking taken round the kit for twenty minutes without stopping, then one groove held for twelve. Long, unbroken time is what builds dexterity and flow.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. A step is logged as done when you say how it felt, when you close it after playing, or when you press <b>Mark as done</b>. When every step is done the page says <b>Session done</b>.','What you play is logged as you play it, thirty seconds in. Whatever you played last time rests today: three drills in each strand take turns, and the one you played longest ago comes up. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
+['today','Today',['Today lays out one session. Most days it is ten minutes: three for the hands and seven round the kit or on jazz (they take turns). Once you have learned a drill, the last two minutes go back to one, so it stays with you.','Choose <b>Studio session</b> for the long one, about fifty minutes. Its heart is <b>The long run</b>: twenty minutes on one sticking round the kit, slowly and then faster, then one groove held for twelve. Long, unbroken time is what builds dexterity and flow.','Press <b>Start</b> and the app takes you through the steps in order, or open any step on its own. A step is logged as done when you say how it felt, when you close it after playing, or when you press <b>Mark as done</b>. When every step is done the page says <b>Session done</b>.','What you play is logged as you play it, thirty seconds in. Whatever you played last time rests today: three drills in each strand take turns, and the one you played longest ago comes up. Under the steps are a lesson to watch at home, your week so far, and a line for what you noticed.']],
 ['player','The player',['Every drill opens in the player. On the left are the kit, the timer, the tempo and <b>Start</b>. On the right is what to play, laid out like drum tab and read left to right. A big dot is an accent and a hollow dot is soft.','<b>Listen first</b> plays a new drill with everything on. <b>Start</b> gives one bar of count-in, then the guide plays with you. A marker runs along the tab and each drum fills as it sounds.','<b>Guide sounds</b> turns off the part you are playing and keeps the rest.','When you stop, say how it felt. Be honest, as that answer sets the next tempo. <b>Too easy</b> marks the drill as learned and offers the next one in line there and then.']],
 ['tempo','Tempo',['Every tempo is yours, from 20 to 300. Drag the slider, use the buttons either side of the number, or tap it in with <b>Tap tempo</b>. <b>Half speed</b> halves it for a hard bar.','<b>Build the tempo as you play</b> raises it a little every few bars. <b>Make this my goal</b> sets your own goal for a drill in place of the suggested one.','A drill counts as learned after three solid days at its goal tempo. After that it comes back every so often so it stays with you.']],
 ['click','The click',['The click plays a note value: quarters, eighths, triplets, sixteenths or 32nds. It can also be off.','<b>Sound</b> and <b>Accent</b> are chosen apart, so beat 1 can stand out or not. Tapping one plays it.','Under <b>Volume</b>, three sliders set the click, the guide sounds, and the bass and keys apart. The app remembers your click for straight drills, triplet drills and the metronome separately.']],
 ['pages','The Power of Practice',['The jazz strand follows the book. Its seven chunks are the app\'s cells 1 to 7, with the same numbers, played against the ride and the hi-hat on 2 and 4.','Each page drill is one page of the book: tap a bar to work on it, and the four beats show which cell falls where. Stay on one bar, slowly, until it stops sounding like an exercise.','When a bar sings, press <b>It sings. Tick and date it</b>. A page is complete when every bar is ticked. <b>Dial a bar</b>, on Path, builds any bar from four cells.']],
-['stick','Stick Control',['The hands strand works through page 5, a few exercises at a sitting. The drill lists them with their stickings. Tap one to start from it.','The exercise you are on is laid out beat by beat and again under the count. After twenty repeats a high ping sounds and the next exercise comes up. The drill reopens where you left it.','<b>Stick Control on the kit</b> takes the same page round the drums: right hand on the floor tom, left on the snare, kick on 1 and 3.','<b>Stickings round the kit</b> is the studio version. Each sticking goes along five routes, ten repeats on each: hands apart, two toms, right hand travelling, left hand travelling, both travelling. The route is written above the beats, and you can tap a route to go to it.']],
+['stick','Stick Control',['The hands strand works through page 5, a few exercises at a sitting. The drill lists them with their stickings. Tap one to start from it.','The exercise you are on is laid out beat by beat and again under the count. After twenty repeats a high ping sounds and the next exercise comes up. Under <b>Moving on</b> you can tell it to stay until you change it, and while the tempo is building it always stays. The drill reopens where you left it.','<b>Stick Control on the kit</b> takes the same page round the drums: right hand on the floor tom, left on the snare, kick on 1 and 3.','<b>Stickings round the kit</b> is the studio version, and it is slow work. One sticking has five routes: hands apart, two toms, right hand travelling, left hand travelling, both travelling. It stays on one route until you tap another. Start very slowly, then use <b>Build the tempo as you play</b>, and tick the route when it flows.','With all five routes of a sticking ticked, a second phase opens: <b>Link all five</b> plays them one after another, ten repeats each, and shows which comes next. It never goes on to the next sticking by itself. One sticking is plenty for a session, and the other 23 wait under <b>All 24 stickings</b>.']],
 ['path','Path',['Path is the whole plan: three strands, Hands, Round the kit and Jazz, each a run of drills in order. You work on one drill from each strand at a time.','<b>I have this already</b> skips a drill. <b>Work on this now</b> moves one to the front, where it takes turns with the next two. The bar under a drill shows your tempo against its goal.','<b>Open the metronome</b> is a plain click with nothing else.']],
 ['library','Library',['Lessons to watch at home, from Rick Dior and Keith Carlock. They need internet, so they are for home and not for the studio. Mark each as seen when you have watched it.','Then the records behind the drills, with what to listen for and carry into your playing, and the two books on the stand.']],
 ['log','Progress',['Four measures: days played against your weekly target, the tempo of each drill against its goal, drills learned, and bars ticked.','Below them are your focus for now, your own goals and tunes to play one day.','<b>Keep a copy</b> saves all your progress to a file, and loads one back. The version of the app is shown there too.']],
@@ -539,6 +551,8 @@ const ACT={
   click(v){P.click=+v;if(P.f&&!P.step.click)S.set.clickF[P.step.free]=+v;else S.set[P.ck]=+v;save();redraw()}, snd(v){S.set.snd=v;save();redraw();hear(1)}, acc(v){S.set.acc=v;save();redraw();hear(2)},
   beats(v){P.beats=+v;P.pos=0;redraw()},
   guide(){S.set.guide=!S.set.guide;save();redraw()}, mute(v){S.set.mute[v]=!S.set.mute[v];save();redraw()},
+  got(){const x=D(P.src.id),k=gotKey(P.ex,P.rt);if(!obj(x.got))x.got={};if(x.got[k])delete x.got[k];else x.got[k]=today();save();reshow()},
+  move(v){S.set[P.src.routes?'moveRun':'moveBook']=!!+v;save();redraw()},
   ramp(v){P.ramp.on=S.set.ramp.on=!!+v;if(P.ramp.on&&P.ramp.to<=P.bpm)P.ramp.to=finish();save();redraw()}, rstep(v){P.ramp.step=S.set.ramp.step=+v;save();redraw()}, revery(v){P.ramp.every=S.set.ramp.every=+v;save();redraw()},
   rto(v){P.ramp.to=Math.max(20,Math.min(300,P.ramp.to+ +v));$('#prto').textContent=P.ramp.to},
   auto(v){S.set.auto=!!+v;save();redraw()},
