@@ -55,7 +55,6 @@ const VIDEOS = {
  brokenPattern:{id:'V3HsYX4F_C0',by:'Rick Dior',t:'Broken pattern coordination for ECM and jazz fusion styles',min:22},
  bell128:{id:'iQ7vzhEjl8c',by:'Rick Dior',t:'12/8 bell patterns and exercises for playing Latin jazz',min:18},
  afro68:{id:'RDE-Adty50A',by:'Rick Dior',t:'6/8 Afro-Cuban grooves',min:5},
- recording:{id:'cUuuVyi6E3M',by:'Rick Dior',t:'Recording tips for the jazz drummer',min:18},
  tuning:{id:'mg0ByAGWC4U',by:'Rick Dior',t:'How I tune my jazz drum set',min:13},
  brush1:{id:'C4Qk5Ki4Pi8',by:'Rick Dior',t:'Jazz brushes, part 1: ballad playing',min:20},
  brush2:{id:'jr0p5PqoKJM',by:'Rick Dior',t:'Jazz brushes, part 2: basic walking time at all tempos',min:26},
@@ -73,7 +72,7 @@ const SHELF = [
  ['Triplets and moving round the kit',['triplets1','triplets2','triplets3','shifting','warmupKit','brokenPattern','bell128','afro68']],
  ['Jazz time',['rideHand','ride','hihat','mixride','twofeel','slow','waltz','fastride','click']],
  ['Jazz independence and comping',['coord1','coord2','coord3','coord4','comping','bop']],
- ['Solos and the studio',['soloing101','phillysolo','elvinsolo','tonysolo','carlocksolos','recording','tuning']],
+ ['Solos and the studio',['soloing101','phillysolo','elvinsolo','tonysolo','carlocksolos','tuning']],
  ['Brushes, for later',['brush1','brush2','brush3']]
 ];
 
@@ -155,7 +154,22 @@ const HANDS = [
 const HANDS_ORDER = ['h14','h9','h1','h16','h15','h10','h2','h17','h11','h6','h12','h19','h20','h18','h21','h22'];
 
 /* ---------- ROUND THE KIT: liquid and powerful, five minutes ---------- */
+/* Where the hands go when a sticking is taken round the kit: a drum for each hand on each of the four beats. The feet keep time underneath. */
+const ROUTES = [
+ {n:'Apart', say:'Right hand on the floor tom, left hand on the snare.', R:'FFFF', L:'SSSS'},
+ {n:'Two toms', say:'Right hand on the floor tom, left hand on the high tom.', R:'FFFF', L:'TTTT'},
+ {n:'Right hand travels', say:'The right hand moves on every beat: snare, high tom, floor tom, ride. The left hand stays on the snare.', R:'STFR', L:'SSSS'},
+ {n:'Left hand travels', say:'The left hand moves on every beat: snare, high tom, snare, hi-hat. The right hand stays on the floor tom.', R:'FFFF', L:'STSC'},
+ {n:'Both travel', say:'Both hands move together, a beat on each drum: snare, high tom, floor tom, snare.', R:'STFS', L:'STFS'}];
+
 const KIT = [
+ {id:'long', name:'The long run', player:'Jaki Liebezeit, Keith Carlock and Yussef Dayes',
+  why:'A sticking only becomes yours on the kit after a long time spent moving it about. This is the heart of the studio session: one sticking, five routes round the drums, no stopping. It borrows from all three players. Hold it like a Liebezeit cycle, move as loosely as Carlock, and let it pour like Dayes.',
+  drills:[
+  {id:'run', name:'Stickings round the kit', book:true, routes:true, reps:10, first:1, count:24, sub:4, tempo:[50,70,90], bars:[{}], video:['warmupKit','shifting'],
+   how:'One sticking from Stick Control, page 5, taken round the kit without stopping. Ten repeats on each of five routes, with a ping at every change, then the next sticking. Kick on 1 and 3, hi-hat foot on 2 and 4. One tempo, no fills, for the whole twenty minutes.',
+   watch:'Slow enough that nothing tightens. Set the arm off before the note is due and keep every drum at one volume. When it stops feeling like an exercise and starts to roll, stay exactly there.',
+   track:'Halleluhwah', on:'Can, Tago Mago', listen:'What a pattern turns into when nobody changes it for eighteen minutes.'}]},
  {id:'flow', name:'Get round the drums', player:'Keith Carlock',
   why:'Nimble playing is mostly early movement: the arm sets off before the note is due. These carry the hands drills round the kit, slowly at first. Smooth beats fast.',
   drills:[
